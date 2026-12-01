@@ -1,0 +1,18 @@
+name: typstoria-frontend
+
+services:
+  frontend:
+    image: ${TYPSTORIA_FRONTEND_IMAGE:?Set a frontend image by digest}
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - '127.0.0.1:8088:8080'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=16m
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: [CMD, wget, -q, --spider, 'http://127.0.0.1:8080/health/live']
+      interval: 5s
+      timeout: 3s
+      retries: 6
