@@ -2,6 +2,11 @@ name: Deploy frontend
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy_to_vps:
+        description: Deploy the verified image to the VPS
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,9 +51,21 @@ jobs:
           tags: ghcr.io/typstoria/frontend:sha-${{ github.sha }}
           labels: org.opencontainers.image.source=https://github.com/Typstoria/frontend
           build-args: VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
+      - name: Check the published frontend image
+        env:
+          TYPSTORIA_FRONTEND_IMAGE: ghcr.io/typstoria/frontend@${{ steps.image.outputs.digest }}
+        run: |
+          compose=(docker compose --file deploy/compose.frontend.yaml)
+          trap '"${compose[@]}" down' EXIT
+          "${compose[@]}" up -d --wait --wait-timeout 45
+          base=http://127.0.0.1:8088
+          curl -fsS "$base/projects/1" | grep -q '<div id="app"></div>'
+          module=$("${compose[@]}" exec -T frontend sh -c 'ls /usr/share/nginx/html/assets/pdf.worker.*.mjs')
+          curl -fsSI "$base/assets/${module##*/}" | grep -qi '^content-type: application/javascript'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/projects")" = 404
 
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.deploy_to_vps
     needs: build
     runs-on: ubuntu-latest
     environment: production
