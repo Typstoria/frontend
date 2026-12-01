@@ -6,7 +6,7 @@
 
 Задайте `VPS_HOST`, `VPS_USER` і `VPS_KNOWN_HOSTS` як змінні обох репозиторіїв. Використовуйте перевірений ключ SSH-хоста. Додайте окремий секрет `VPS_SSH_KEY` до кожного репозиторію. Публічний `VITE_GOOGLE_CLIENT_ID` налаштовується як змінна репозиторію фронтенду. GHCR використовує короткочасний `GITHUB_TOKEN` самого workflow.
 
-**Build backend image** запускає тести та публікує образ після перевірки readiness. Перед публікацією бекенду на VPS потрібно підключити й перевірити окремий виконавець Typst, Tinymist та PDF extraction.
+**Build backend image** запускає тести та публікує образ після перевірки readiness. Параметр `deploy_to_vps` запускає міграції та розгортає бекенд на VPS. Для компіляції, редактора й витягання тексту потрібен окремий rootless Docker. [Підготовка бекенду](https://github.com/Typstoria/backend/blob/main/deploy/README.md)
 
 **Deploy frontend** запускає тести, публікує образ і перевіряє його в Compose. Параметр `deploy_to_vps` запускає окремий SSH-крок для вже перевіреного digest. Увімкніть його для запуску з `main` після того, як API готовий.
 
@@ -26,7 +26,7 @@ Nginx на VPS завершуватиме TLS, проксіюватиме бра
 
 Обидва імені використовують сертифікат Let’s Encrypt `typstoria.pp.ua`. HTTP-01 має webroot `/var/www/typstoria-acme`. Для перевірки поновлення виконайте `certbot renew --cert-name typstoria.pp.ua --dry-run --run-deploy-hooks`.
 
-Канонічні `PUBLIC_WEB_URL`, `CORS_ORIGINS` і `MCP_PUBLIC_ORIGIN` використовують `https://typstoria.pp.ua`. Google Cloud потребує цього ж origin, якщо вмикається Google Sign-In.
+Канонічні `PUBLIC_WEB_URL`, `CORS_ORIGINS` і `MCP_PUBLIC_ORIGIN` використовують `https://typstoria.pp.ua`. Для Google Sign-In дозволений JavaScript origin у Google Cloud має збігатися з цією адресою.
 
 ## Перевірка після запуску
 
