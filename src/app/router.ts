@@ -1,11 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { nextTick } from 'vue';
 import { SHARED_TEMPLATE_PATH, shareToken } from '../modules/templates/share-navigation';
+import { captureGithubCallback, GITHUB_CALLBACK } from '../modules/backup/github-connection-flow';
 import { identitySession } from '../modules/identity/identity-session';
 import { captureInitialChallenge, safeReturnTo } from '../modules/identity/email-challenge';
 
 // Remove email credentials before Router observes the initial URL/history entry.
 captureInitialChallenge();
+captureGithubCallback();
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -20,6 +22,16 @@ export const router = createRouter({
       path: '/projects/:projectId([1-9][0-9]{0,9})/:workspaceView(history|proposals)?/:proposalId([1-9][0-9]{0,9})?',
       component: () => import('../modules/workspace/WorkspacePage.vue'),
       meta: { title: 'Редактор', requiresAuth: true, workspaceLayout: true },
+    },
+    {
+      path: '/projects/:projectId([1-9][0-9]{0,9})/settings/backup',
+      component: () => import('../modules/backup/ProjectBackupPage.vue'),
+      meta: { title: 'Резервна копія в GitHub', requiresAuth: true },
+    },
+    {
+      path: GITHUB_CALLBACK,
+      component: () => import('../modules/backup/GithubCallbackPage.vue'),
+      meta: { title: 'Підключення GitHub' },
     },
     {
       path: '/templates',

@@ -17,7 +17,7 @@ export function safeReturnTo(value: unknown): string {
     return value;
   if (typeof value === 'string') {
     const route =
-      /^\/projects\/([1-9][0-9]{0,9})(?:\/history|\/proposals(?:\/([1-9][0-9]{0,9}))?)?$/.exec(
+      /^\/projects\/([1-9][0-9]{0,9})(?:\/settings\/backup|\/history|\/proposals(?:\/([1-9][0-9]{0,9}))?)?$/.exec(
         value,
       );
     if (route && Number(route[1]) <= 2147483647 && (!route[2] || Number(route[2]) <= 2147483647))

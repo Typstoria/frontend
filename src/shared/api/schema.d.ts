@@ -69,6 +69,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/integrations/github/repositories/{repositoryId}/branches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List branches in a repository available to this installation and user. */
+    get: operations['GithubController_branches'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/integrations/github/webhook': {
     parameters: {
       query?: never;
@@ -112,7 +129,7 @@ export interface paths {
     };
     /** Read the current backup series and last successfully published commit. */
     get: operations['BackupController_get'];
-    /** Enable/configure an explicit repository ID and new typstoria/* branch. Existing branches are never adopted. */
+    /** Configure backup in a project directory on an existing branch or at the root of a new dedicated branch. */
     put: operations['BackupController_configure'];
     post?: never;
     /** Disable future writes while retaining configuration and remote history. */
@@ -1787,15 +1804,19 @@ export interface components {
       configured: boolean;
       connected: boolean;
     };
-    Object: Record<string, never>;
     GithubRepositoryDto: {
       id: string;
       name: string;
       private: boolean;
+      defaultBranch: string;
     };
     GithubRepositoriesDto: {
       nextPage: number | null;
       items: components['schemas']['GithubRepositoryDto'][];
+    };
+    GithubBranchesDto: {
+      nextPage: number | null;
+      items: string[];
     };
     BackupContentsDto: {
       revisionId: number;
@@ -1809,6 +1830,8 @@ export interface components {
     };
     ConfigureBackupDto: {
       /** @default false */
+      existingBranch: boolean;
+      /** @default false */
       includeAnnotations: boolean;
       expectedVersion?: number;
       repositoryId: string;
@@ -1821,6 +1844,7 @@ export interface components {
       enabled: Record<string, never>;
     };
     BackupTargetDto: {
+      directory: string | null;
       lastCommitSha: string | null;
       projectId: number;
       repositoryId: string;
@@ -2878,6 +2902,7 @@ export interface components {
       revisionId: number;
       items: components['schemas']['MaterialMetadataDto'][];
     };
+    Object: Record<string, never>;
     MaterialChunkDto: {
       page?: number;
       sheet?: string;
@@ -3619,8 +3644,8 @@ export interface operations {
   };
   GithubController_repositories: {
     parameters: {
-      query: {
-        page: components['schemas']['Object'];
+      query?: {
+        page?: number;
       };
       header?: never;
       path?: never;
@@ -3634,6 +3659,29 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['GithubRepositoriesDto'];
+        };
+      };
+    };
+  };
+  GithubController_branches: {
+    parameters: {
+      query?: {
+        page?: number;
+      };
+      header?: never;
+      path: {
+        repositoryId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GithubBranchesDto'];
         };
       };
     };
@@ -3698,7 +3746,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': Record<string, never>;
+          'application/json': components['schemas']['BackupTargetDto'] | null;
         };
       };
     };

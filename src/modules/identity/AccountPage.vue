@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ModalDialog from '../../shared/ui/ModalDialog.vue';
 import PasswordField from './PasswordField.vue';
+import GithubAccountSetting from '../backup/GithubAccountSetting.vue';
 import OAuthConnections from './OAuthConnections.vue';
 import { identitySession } from './identity-session';
 import { describeAuthError } from './auth-errors';
@@ -193,6 +194,7 @@ onBeforeUnmount(() => {
           Видалити акаунт
         </button>
       </section>
+      <GithubAccountSetting />
     </div>
     <p v-if="cooldown" class="field-hint">
       Новий лист для видалення можна запросити через {{ Math.floor(cooldown / 60) }}:{{

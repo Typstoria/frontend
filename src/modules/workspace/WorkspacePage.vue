@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
+import { githubBackupApi } from '../backup/github-backup-api';
 import { identitySession } from '../identity/identity-session';
 import { createResourceApi, createWorkspaceApi, isMaterialChange } from './workspace-api';
 import { createWorkspaceModel, workspaceError } from './workspace-model';
@@ -374,6 +375,7 @@ function openResource(action: ResourceAction, trigger?: HTMLElement) {
   }
   resourceAction.value = action;
 }
+const githubBackupAvailable = ref(false);
 const diagnosticsOpen = ref(false);
 const outlineOpen = ref(false);
 const outlineDrafts = computed(
@@ -472,6 +474,7 @@ const menuGroups = computed<WorkspaceMainMenuGroup[]>(() => [
         disabled: !state.snapshot,
       },
       { id: 'export-zip', label: 'Експортувати ZIP…', disabled: !state.snapshot },
+      ...(githubBackupAvailable.value ? [{ id: 'backup', label: 'Резервна копія в GitHub…' }] : []),
       {
         id: 'rename-project',
         label: 'Перейменувати проєкт…',
@@ -517,6 +520,7 @@ function runWorkspaceCommand(id: string, trigger: HTMLElement) {
   else if (id === 'reset-layout') resetLayout();
   else if (id === 'context') void openContext();
   else if (id === 'history') void router.push(`${workspacePath}/history`);
+  else if (id === 'backup') void router.push(`${workspacePath}/settings/backup`);
   else if (id === 'proposals') void router.push(`${workspacePath}/proposals`);
   else if (id === 'save-template' || id === 'export-zip') {
     const snapshot = state.snapshot;
@@ -1850,6 +1854,12 @@ onMounted(() => {
   splitQuery.addEventListener('change', splitChanged);
   window.addEventListener('pagehide', preferences.flush);
   void loadWorkspace();
+  void githubBackupApi
+    .connection(restoreController.signal)
+    .then((connection) => {
+      if (!restoreController.signal.aborted) githubBackupAvailable.value = connection.configured;
+    })
+    .catch(() => undefined);
   void languageToolsAvailable(identitySession.request, restoreController.signal)
     .then((available) => {
       if (!restoreController.signal.aborted) languageAvailable.value = available;

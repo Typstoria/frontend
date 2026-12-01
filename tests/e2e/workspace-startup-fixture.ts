@@ -31,6 +31,11 @@ export async function installWorkspaceStartupMock(
   await page.route('**/api/editor/availability', (route) =>
     route.fulfill({ json: { available: false } }),
   );
+  await page.route('**/api/integrations/github', (route) =>
+    route.fulfill({
+      json: { configured: false, connected: false, login: null, installationId: null },
+    }),
+  );
   const expiresAt = new Date(Date.now() + 600_000).toISOString();
   const accepted = {
     id: 900,
