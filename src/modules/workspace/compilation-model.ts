@@ -121,17 +121,34 @@ export function createCompilationModel(api: CompilationApi) {
     const deadline = Date.now() + 120_000;
     let delay = 600;
     let failures = 0;
+    async function refreshStatus() {
+      const current = await api.status(job, signal);
+      if (signal.aborted) return true;
+      job = current;
+      state.job = job;
+      return !activeJob(job);
+    }
+    if (!signal.aborted && activeJob(job)) {
+      try {
+        await api.watchChanges(signal, deadline, refreshStatus);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (statusUnavailable(error)) {
+          state.error = workspaceError(error, 'Не вдалося перевірити статус компіляції.');
+          return;
+        }
+        // If the stream is unavailable, REST keeps an in-flight compilation recoverable.
+      }
+    }
     while (!signal.aborted && activeJob(job) && Date.now() < deadline) {
       await pause(delay, signal);
       if (signal.aborted) return;
       try {
-        job = await api.status(job, signal);
-        if (signal.aborted) return;
-        state.job = job;
+        await refreshStatus();
         failures = 0;
       } catch (error) {
         if (signal.aborted) return;
-        const unavailable = error instanceof ApiError && [401, 403, 404].includes(error.status);
+        const unavailable = statusUnavailable(error, true);
         if (unavailable || ++failures >= 3) {
           state.error = workspaceError(error, 'Не вдалося перевірити статус компіляції.');
           state.retry = unavailable ? null : 'status';
@@ -164,6 +181,13 @@ export function createCompilationModel(api: CompilationApi) {
       };
     }
     if (job.status === 'succeeded') await fetchPdf(job, revision, signal, onUnavailable);
+  }
+
+  function statusUnavailable(error: unknown, fromStatus = false) {
+    return (
+      error instanceof ApiError &&
+      ([401, 403].includes(error.status) || (fromStatus && error.status === 404))
+    );
   }
 
   async function run(action: (signal: AbortSignal) => Promise<void>) {

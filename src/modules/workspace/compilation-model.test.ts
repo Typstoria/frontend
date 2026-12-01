@@ -30,6 +30,7 @@ function fixture(overrides: Partial<CompilationApi> = {}) {
     latestPdf: vi.fn(async () => ({ job: job(), revisionNumber: 3 })),
     ensure: vi.fn(async () => ({ job: job('queued'), revisionNumber: 4 })),
     start: vi.fn(async () => job('queued')),
+    watchChanges: vi.fn(async () => {}),
     status: vi.fn(async () => job()),
     pdf: vi.fn(async () => new Blob(['%PDF-'], { type: 'application/pdf' })),
     ...overrides,
@@ -159,4 +160,22 @@ it('keeps a newer PDF when a compilation finishes for an older revision', async 
   const artifact = model.state.artifact;
   await model.start({ id: 9, number: 2 });
   expect(model.state.artifact).toBe(artifact);
+});
+
+it('checks the active job on project events and loads the PDF as soon as the job is ready', async () => {
+  const status = vi.fn().mockResolvedValueOnce(job('running')).mockResolvedValueOnce(job());
+  const { api, model } = fixture({
+    status,
+    watchChanges: vi.fn(async (_signal, _deadline, refresh) => {
+      expect(await refresh()).toBe(false);
+      expect(await refresh()).toBe(true);
+    }),
+  });
+  models.push(model);
+
+  await model.start({ id: 10, number: 4 });
+
+  expect(status).toHaveBeenCalledTimes(2);
+  expect(api.pdf).toHaveBeenCalledTimes(1);
+  expect(model.state.artifact?.job.id).toBe(7);
 });

@@ -219,12 +219,16 @@ export function createWorkspaceModel(projectId: number, api: WorkspaceApi, delay
       if (active && sequence === fileSequence) state.fileLoading = false;
     }
   }
-  async function load(recovery?: Recovery) {
+  async function load(recovery?: Recovery, verifyRecoveryAccess = false) {
     state.loading = true;
     state.error = '';
     state.unavailable = false;
     try {
       if (recovery) {
+        if (verifyRecoveryAccess) {
+          await api.state(projectId, controller.signal);
+          if (!active) return;
+        }
         state.snapshot = recovery.snapshot;
         state.contextText = recovery.contextText ?? recovery.snapshot.contextText;
         state.files = recovery.files;

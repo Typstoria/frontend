@@ -100,10 +100,11 @@ async function installWorkspace(page: Page, navigate = true, stateFailures = 0) 
   }
 }
 
-test('ensures a current compilation only after latest explicitly reports no PDF', async ({
+test('ensures compilation when no PDF exists and receives an authenticated project event', async ({
   page,
 }) => {
   let ensureCalls = 0;
+  let eventRequests = 0;
   const compilation = {
     id: 50,
     projectId: 1,
@@ -132,6 +133,17 @@ test('ensures a current compilation only after latest explicitly reports no PDF'
     expect(route.request().postData()).toBeNull();
     return route.fulfill({ json: { job: compilation, revisionNumber: 1 } });
   });
+  await page.route('**/api/projects/1/events', (route) => {
+    eventRequests++;
+    expect(route.request().headers()).toMatchObject({
+      accept: 'text/event-stream',
+      authorization: 'Bearer 1.workspace-startup',
+    });
+    return route.fulfill({
+      contentType: 'text/event-stream',
+      body: 'id: fixture:1\nevent: project.changed\ndata: {"projectId":1,"revisionId":100,"reset":true}\n\n',
+    });
+  });
   await page.route('**/api/projects/1/compilations/50', (route) =>
     route.fulfill({
       json: {
@@ -155,6 +167,7 @@ test('ensures a current compilation only after latest explicitly reports no PDF'
   await expect(page.getByRole('region', { name: 'Результат компіляції' })).toContainText(
     'Повторити завантаження',
   );
+  expect(eventRequests).toBe(1);
 });
 
 test('does not ensure after a latest-PDF outage and allows an explicit retry', async ({ page }) => {

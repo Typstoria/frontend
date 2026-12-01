@@ -15,7 +15,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   multipart?: FormData;
-  responseType?: 'blob';
+  responseType?: 'blob' | 'event-stream';
   accessToken?: string;
   idempotencyKey?: string;
   templateShareToken?: string;
@@ -38,17 +38,28 @@ export function createApiClient(baseUrl: string, transport: typeof fetch = fetch
       throw new Error('Use a relative API path without query strings or fragments.');
     }
     if (options.multipart && options.body !== undefined) throw new Error('Choose one request body');
+    const accept = {
+      blob: 'application/octet-stream',
+      'event-stream': 'text/event-stream',
+    };
     const headers = new Headers({
-      Accept: options.responseType === 'blob' ? 'application/octet-stream' : 'application/json',
+      Accept: options.responseType ? accept[options.responseType] : 'application/json',
     });
     if (options.body !== undefined) headers.set('Content-Type', 'application/json');
     if (options.accessToken) headers.set('Authorization', `Bearer ${options.accessToken}`);
     if (options.templateShareToken) headers.set('X-Template-Share', options.templateShareToken);
     if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
 
-    const timeout = AbortSignal.timeout(
-      options.multipart || options.responseType === 'blob' ? 120_000 : 15_000,
-    );
+    const timeout =
+      options.responseType === 'event-stream'
+        ? null
+        : AbortSignal.timeout(
+            options.multipart || options.responseType === 'blob' ? 120_000 : 15_000,
+          );
+    const signal =
+      timeout && options.signal
+        ? AbortSignal.any([options.signal, timeout])
+        : (options.signal ?? timeout);
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(options.query ?? {})) query.set(key, String(value));
     const search = query.size ? `?${query}` : '';
@@ -60,7 +71,7 @@ export function createApiClient(baseUrl: string, transport: typeof fetch = fetch
         : options.body !== undefined
           ? { body: JSON.stringify(options.body) }
           : {}),
-      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+      signal,
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',
@@ -68,6 +79,7 @@ export function createApiClient(baseUrl: string, transport: typeof fetch = fetch
 
     if (response.status === 204) return undefined;
     if (response.ok && options.responseType === 'blob') return response.blob();
+    if (response.ok && options.responseType === 'event-stream') return response;
     const data: unknown = await response.json().catch(() => undefined);
     if (!response.ok) {
       const error = isRecord(data) && isRecord(data.error) ? data.error : undefined;

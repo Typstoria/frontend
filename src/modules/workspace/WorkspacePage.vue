@@ -13,6 +13,7 @@ import { githubBackupApi } from '../backup/github-backup-api';
 import { identitySession } from '../identity/identity-session';
 import { createResourceApi, createWorkspaceApi, isMaterialChange } from './workspace-api';
 import { createWorkspaceModel, workspaceError } from './workspace-model';
+import { readWorkspaceDraft, writeWorkspaceDraft } from './workspace-draft-storage';
 import {
   registerWorkspaceExit,
   retainWorkspace,
@@ -95,6 +96,7 @@ const preferencesReady = ref(false);
 const workspaceApi = createWorkspaceApi(identitySession.request);
 const model = createWorkspaceModel(projectId, workspaceApi);
 const { state, atRisk } = model;
+let draftReady = false;
 const materialChangePending = computed(() => state.structure.some(isMaterialChange));
 const commentsOpen = ref(false);
 const commentsDirty = ref(false);
@@ -1788,6 +1790,23 @@ function beforeUnload(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = '';
 }
+
+function checkpointDraft() {
+  if (draftReady && !leaving && identitySession.user.value?.id === ownerId)
+    void writeWorkspaceDraft(ownerId, projectId, model.recover());
+}
+watch(
+  () => [
+    state.status,
+    state.contextText,
+    state.files,
+    state.pending,
+    state.structure,
+    state.conflict,
+  ],
+  checkpointDraft,
+  { deep: true, flush: 'post' },
+);
 function downloadCopy() {
   const files = Object.entries(state.files).map(([id, file]) => ({
     path: state.snapshot?.tree.find((f) => f.fileId === Number(id))?.path,
@@ -1820,8 +1839,14 @@ function initializeWorkspaceOutput() {
   }
 }
 async function loadWorkspace() {
-  await model.load(takeWorkspaceRecovery(ownerId, projectId));
+  const recovery =
+    takeWorkspaceRecovery(ownerId, projectId) ?? (await readWorkspaceDraft(ownerId, projectId));
+  if (restoreController.signal.aborted || identitySession.user.value?.id !== ownerId) return;
+  await model.load(recovery, true);
+  if (state.error && recovery && !restoreController.signal.aborted)
+    retainWorkspace(ownerId, projectId, recovery);
   if (restoreController.signal.aborted || !state.snapshot || state.error) return;
+  draftReady = true;
   const { tabs: storedTabs, activeTab: storedActiveTab } = preferences.project;
   if (storedTabs) {
     const valid = new Set(state.snapshot.tree.map((file) => file.fileId));
@@ -1853,6 +1878,8 @@ onMounted(() => {
   mobileQuery.addEventListener('change', viewportChanged);
   splitQuery.addEventListener('change', splitChanged);
   window.addEventListener('pagehide', preferences.flush);
+  window.addEventListener('pagehide', checkpointDraft);
+  document.addEventListener('visibilitychange', checkpointDraft);
   void loadWorkspace();
   void githubBackupApi
     .connection(restoreController.signal)
@@ -1872,12 +1899,24 @@ onBeforeUnmount(() => {
   livePreview.reset();
   preferences.flush();
   window.removeEventListener('pagehide', preferences.flush);
+  window.removeEventListener('pagehide', checkpointDraft);
+  document.removeEventListener('visibilitychange', checkpointDraft);
   resourceController.abort();
   restoreController.abort();
   compilation.dispose();
   mobileQuery.removeEventListener('change', viewportChanged);
   splitQuery.removeEventListener('change', splitChanged);
-  if (!leaving && !identitySession.user.value) retainWorkspace(ownerId, projectId, model.recover());
+  if (
+    leaving ||
+    identitySession.endReason.value === 'logout' ||
+    (identitySession.user.value && identitySession.user.value.id !== ownerId)
+  ) {
+    void writeWorkspaceDraft(ownerId, projectId, null);
+  } else if (!identitySession.user.value && draftReady) {
+    const draft = model.recover();
+    retainWorkspace(ownerId, projectId, draft);
+    void writeWorkspaceDraft(ownerId, projectId, draft);
+  }
   if (!leaving && restoreAttempt.value)
     retainWorkspaceRestore(ownerId, projectId, restoreAttempt.value);
   model.dispose();

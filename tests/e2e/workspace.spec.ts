@@ -155,6 +155,22 @@ async function sourceEditor(page: Page) {
   return editor;
 }
 
+test('recovers an unsaved edit after reloading the same tab', async ({ page }) => {
+  await installSession(page);
+  const api = await installWorkspaceApi(page);
+  await openWorkspace(page);
+  await pauseAutosaveClock(page);
+  await replaceSourceText(await sourceEditor(page), '# Чернетка після оновлення');
+  expect(api.saveCalls()).toBe(0);
+
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.reload();
+
+  const editor = await sourceEditor(page);
+  await expect(editor.locator('.cm-line')).toHaveText('# Чернетка після оновлення');
+  expect(api.saveCalls()).toBe(0);
+});
+
 test('opens a private project from its list and reloads accepted Unicode text with undo', async ({
   page,
 }) => {
@@ -528,7 +544,7 @@ test('opens a focused mobile file drawer with folders and handles selection, Esc
   await expect(await sourceEditor(page)).toContainText('# Початок');
 });
 
-test('retries an unknown save outcome with the same key and immutable payload', async ({
+test('retries an unknown save after reload with the same key and immutable payload', async ({
   page,
 }) => {
   await installSession(page);
@@ -550,6 +566,10 @@ test('retries an unknown save outcome with the same key and immutable payload', 
     page.getByRole('button', { name: 'Повторити збереження', exact: true }),
   ).toBeVisible();
   await replaceSourceText(editor, '# новіший текст');
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.reload();
+  await expect((await sourceEditor(page)).locator('.cm-line')).toHaveText('# новіший текст');
+  expect(attempts).toHaveLength(1);
   const retryResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/projects/1/changes'),
   );

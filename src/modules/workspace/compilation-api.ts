@@ -2,6 +2,7 @@ import { ApiError, type RequestOptions } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 import { validId } from './workspace-api';
 import { isDiagnostic } from './compilation-diagnostics';
+import { watchProjectChanges } from './project-event-stream';
 export type { Diagnostic } from './compilation-diagnostics';
 
 // This workspace compiles accepted revisions; proposal previews use a separate flow.
@@ -63,6 +64,9 @@ export function createCompilationApi(projectId: number, request: Request) {
     return { job, revisionNumber: value.revisionNumber };
   }
   return {
+    watchChanges(signal: AbortSignal, deadline: number, onChange: () => Promise<boolean>) {
+      return watchProjectChanges(request, projectId, signal, deadline, onChange);
+    },
     async latestPdf(signal: AbortSignal) {
       return parseStartup(await request(`${path}/latest-pdf`, { signal }), 'latest');
     },
