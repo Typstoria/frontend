@@ -283,7 +283,7 @@ test('opens a project from its full row and keeps row actions separate', async (
   await signIn(page);
 
   const projectLink = page.getByRole('link', { name: /Курсова робота/ });
-  await projectLink.getByText('12 лист. 2026 р., 12:30').click();
+  await projectLink.locator('time').click();
   await expect(page).toHaveURL(/\/projects\/10$/);
   await page.goBack();
   await expect(projectLink).toBeVisible();

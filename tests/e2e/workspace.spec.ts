@@ -272,7 +272,7 @@ test('indents selected lines without replacing text and lets keyboard focus leav
   await expect(editor).toBeFocused();
   await editor.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   await expect.poll(lines).toEqual(['Перший рядок 🙂', 'Другий рядок']);
-  await editor.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+  await editor.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y');
   await expect.poll(lines).toEqual(['  Перший рядок 🙂', '  Другий рядок']);
   await editor.press('Shift+Tab');
   await expect.poll(lines).toEqual(['Перший рядок 🙂', 'Другий рядок']);
