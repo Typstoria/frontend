@@ -6,6 +6,7 @@ import ModalDialog from '../../shared/ui/ModalDialog.vue';
 import LoadError from '../../shared/ui/LoadError.vue';
 import { identitySession } from '../identity/identity-session';
 import { createProjectsApi, titleError } from './projects-api';
+import { projectPath } from './project-navigation';
 import type { Project } from './projects-api';
 import DocumentCover from '../../shared/ui/DocumentCover.vue';
 import './projects.css';
@@ -346,7 +347,7 @@ onBeforeUnmount(() => {
       <li v-for="project in projects" :key="project.id" class="project-card">
         <RouterLink
           class="project-info"
-          :to="`/projects/${project.id}`"
+          :to="projectPath(project)"
           :aria-label="project.title"
           :aria-describedby="`project-updated-${project.id}`"
         >

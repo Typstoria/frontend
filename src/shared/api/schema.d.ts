@@ -243,6 +243,23 @@ export interface paths {
     patch: operations['ProjectsController_rename'];
     trace?: never;
   };
+  '/api/projects/by-slug/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Resolve the current slug or a previous slug of an owned project. */
+    get: operations['ProjectsController_getBySlug'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/projects/{projectId}/state': {
     parameters: {
       query?: never;
@@ -2141,6 +2158,7 @@ export interface components {
        * @example 1
        */
       projectId: number;
+      slug?: string;
       /**
        * Format: int32
        * @example 1
@@ -2173,6 +2191,7 @@ export interface components {
        * @example 1
        */
       projectId: number;
+      slug?: string;
       /**
        * Format: int32
        * @example 1
@@ -2206,6 +2225,7 @@ export interface components {
        * @example 1
        */
       id: number;
+      slug: string;
       /**
        * Format: int32
        * @example 1
@@ -3175,6 +3195,7 @@ export interface components {
        * @example 1
        */
       projectId: number;
+      slug?: string;
       /**
        * Format: int32
        * @example 1
@@ -3506,6 +3527,7 @@ export interface components {
        * @example 1
        */
       projectId: number;
+      slug?: string;
       /**
        * Format: int32
        * @example 1
@@ -3798,12 +3820,10 @@ export interface operations {
   BackupController_list: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path: {
@@ -3988,9 +4008,9 @@ export interface operations {
   ProjectsController_list: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
         /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
         search?: string;
@@ -4231,6 +4251,59 @@ export interface operations {
         'application/json': components['schemas']['RenameProjectDto'];
       };
     };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProjectDto'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  ProjectsController_getBySlug: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       200: {
         headers: {
@@ -4714,12 +4787,10 @@ export interface operations {
   AnnotationsController_list: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
         /** @description Omit to read the current accepted revision. */
         revisionId?: number;
       };
@@ -6448,12 +6519,10 @@ export interface operations {
   TemplatesController_list: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path?: never;
@@ -6606,12 +6675,10 @@ export interface operations {
   TemplatesController_shares: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path: {
@@ -7016,12 +7083,10 @@ export interface operations {
   AccessController_connections: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path?: never;
@@ -7061,10 +7126,8 @@ export interface operations {
       query?: {
         /** @description Revision number cursor, exclusive; ordered by number descending. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path: {
@@ -7390,12 +7453,10 @@ export interface operations {
   ProposalsController_list: {
     parameters: {
       query?: {
-        /** @description Last project ID from the previous page; projects are ordered by ID descending. */
+        /** @description Exclusive cursor returned by the previous page. */
         cursor?: number;
-        /** @description Number of projects per page. */
+        /** @description Number of items per page. */
         limit?: number;
-        /** @description Optional case-insensitive title substring; surrounding whitespace is ignored. */
-        search?: string;
       };
       header?: never;
       path: {

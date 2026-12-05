@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { ApiError } from '../../shared/api/client';
 import ModalDialog from '../../shared/ui/ModalDialog.vue';
 import { titleError } from '../projects/projects-api';
+import { projectPath } from '../projects/project-navigation';
 import { createTemplatesApi, MAX_ZIP_BYTES, transferError } from './templates-api';
 
 import './transfer.css';
@@ -84,7 +85,7 @@ async function submit() {
   try {
     const result = await api.importZip(selected, name, entry, key, controller.signal);
     controller.signal.throwIfAborted();
-    await router.push(`/projects/${result.projectId}`);
+    await router.push(projectPath({ id: result.projectId, slug: result.slug }));
   } catch (cause) {
     if (controller.signal.aborted) return;
     preserveAttempt.value =

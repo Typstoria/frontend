@@ -28,6 +28,11 @@ describe('email challenge and return destination', () => {
       '/projects/1#token=secret',
       '/projects/1/proposals/2147483648',
       '/projects/1/proposals/2?token=secret',
+      '/projects/kursova-robota?token=secret',
+      '/projects/kursova%2Frobota',
+      `/oauth/interaction/${'a'.repeat(21)}/details`,
+      `/oauth/interaction/${'a'.repeat(21)}?next=https://example.com`,
+      `/oauth/interaction/${'a'.repeat(20)}`,
       undefined,
     ])
       expect(safeReturnTo(value)).toBe('/projects');
@@ -35,5 +40,10 @@ describe('email challenge and return destination', () => {
     expect(safeReturnTo('/projects/1')).toBe('/projects/1');
     expect(safeReturnTo('/projects/1/proposals')).toBe('/projects/1/proposals');
     expect(safeReturnTo('/projects/1/proposals/2')).toBe('/projects/1/proposals/2');
+    expect(safeReturnTo('/projects/kursova-robota/settings/backup')).toBe(
+      '/projects/kursova-robota/settings/backup',
+    );
+    const consent = `/oauth/interaction/${'a'.repeat(21)}`;
+    expect(safeReturnTo(consent)).toBe(consent);
   });
 });

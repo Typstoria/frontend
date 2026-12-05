@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { identitySession } from '../identity/identity-session';
 import { createProjectsApi } from '../projects/projects-api';
+import { projectPath, replaceProjectAddress } from '../projects/project-navigation';
 import { validId } from '../workspace/workspace-api';
 import { startGithubConnection } from './github-connection-flow';
 import {
@@ -17,8 +18,11 @@ import {
 } from './github-backup-api';
 import './github-backup.css';
 
-const projectId = Number(useRoute().params.projectId);
-const path = `/projects/${projectId}`;
+const route = useRoute();
+const router = useRouter();
+const projectId = route.meta.projectAddress!.id;
+const ownerId = identitySession.user.value!.id;
+const path = computed(() => projectPath(route.meta.projectAddress ?? { id: projectId }));
 const projects = createProjectsApi(identitySession.request);
 const controller = new AbortController();
 const { signal } = controller;
@@ -382,6 +386,7 @@ async function load() {
       api.connection(signal),
     ]);
     title.value = project.title;
+    if (!signal.aborted) void replaceProjectAddress(router, route, project, ownerId);
     connection.value = integration;
     if (integration.configured) {
       target.value = await api.target(projectId, signal);

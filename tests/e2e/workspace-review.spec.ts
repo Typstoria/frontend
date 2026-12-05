@@ -275,6 +275,135 @@ async function installSession(page: Page) {
   await page.route('**/api/projects/1', (route) => route.fulfill({ json: project }));
 }
 
+test('opens MCP setup in the editor and passes the current project to the assistant', async ({
+  page,
+}, testInfo) => {
+  await installSession(page);
+  const slug = 'kursova-robota';
+  await page.route('**/api/projects/1/state**', (route) =>
+    route.fulfill({
+      json: {
+        project: { ...project, slug },
+        revision: acceptedRevision,
+        mainFileId: file.fileId,
+        contextText: '',
+        tree: [file],
+        directories: [],
+      },
+    }),
+  );
+  await page.route('**/api/projects/by-slug/kursova-robota', (route) =>
+    route.fulfill({ json: { ...project, slug } }),
+  );
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (value: string) => {
+          document.documentElement.dataset.clipboard = value;
+          return Promise.resolve();
+        },
+      },
+    });
+  });
+  let enabled = false;
+  let connected = false;
+  await page.route('**/api/access/oauth', (route) => {
+    const url = new URL('/mcp', route.request().url()).href;
+    return route.fulfill({ json: { enabled, url: enabled ? url : null } });
+  });
+  await page.route('**/api/access/connections?*', (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor');
+    const grant = {
+      clientId: 'public-client',
+      scopes: ['documents:read'],
+      status: 'active',
+      createdAt: now,
+      expiresAt: '2027-01-01T00:00:00.000Z',
+      revokedAt: null,
+      projects: [],
+    };
+    return route.fulfill({
+      json: cursor
+        ? {
+            items: connected ? [{ ...grant, id: 18, name: 'Codex', projectIds: [1, 2] }] : [],
+            nextCursor: null,
+          }
+        : {
+            items: [{ ...grant, id: 20, name: 'Інший асистент', projectIds: [2] }],
+            nextCursor: 20,
+          },
+    });
+  });
+
+  const trigger = page.getByRole('button', { name: 'Підключення MCP' });
+  const unavailable = page.waitForResponse('**/api/access/oauth');
+  await page.goto('/projects/1');
+  await unavailable;
+  await expect(trigger).toHaveCount(0);
+  await expect(page).toHaveURL(/\/projects\/kursova-robota$/);
+
+  enabled = true;
+  await page.reload();
+  await expect(trigger).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('mcp-editor.png') });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Підключення MCP' });
+  await expect(dialog.getByRole('heading', { name: project.title })).toBeVisible();
+  await expect(dialog.getByText('До цього проєкту ще немає підключень.')).toBeVisible();
+  await expect(dialog.getByLabel('Адреса MCP-сервера')).toHaveValue(
+    new URL('/mcp', page.url()).href,
+  );
+  await dialog.getByLabel('Ваш застосунок').selectOption('codex');
+  await page.screenshot({ path: testInfo.outputPath('mcp-new-connection.png') });
+  await dialog.getByRole('button', { name: 'Скопіювати команду' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-clipboard', /^codex mcp add typstoria /);
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('typstoria.mcp-project')!)),
+  ).toMatchObject({
+    userId: user.id,
+    projectId: project.id,
+  });
+  await dialog.getByRole('button', { name: 'Скопіювати запит' }).click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-clipboard',
+    /kursova-robota.*get_project_by_slug/,
+  );
+  await dialog.getByRole('button', { name: 'Скопіювати slug' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-clipboard', slug);
+
+  connected = true;
+  await dialog.getByRole('button', { name: 'Оновити доступ' }).click();
+  await expect(dialog.getByText('Доступ до проєкту надано')).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveText('Codex');
+  await expect(dialog.getByRole('link', { name: 'Керувати підключеннями' })).toHaveAttribute(
+    'href',
+    '/settings/account',
+  );
+  await page.screenshot({ path: testInfo.outputPath('mcp-setup.png') });
+  await dialog.getByRole('button', { name: 'Закрити' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test('opens an old project slug at the current address and preserves the proposal route', async ({
+  page,
+}) => {
+  await installSession(page);
+  await page.route('**/api/projects/by-slug/kursova-robota', (route) =>
+    route.fulfill({ json: { ...project, slug: 'dyplomna-robota' } }),
+  );
+  await page.goto('/projects/kursova-robota/proposals/44');
+  await expect(page).toHaveURL(/\/projects\/dyplomna-robota\/proposals\/44$/);
+  await expect(page.getByRole('link', { name: 'Історія версій' })).toHaveAttribute(
+    'href',
+    '/projects/dyplomna-robota/history',
+  );
+  await expect(page.getByRole('heading', { name: 'Уточнити вступ' })).toBeVisible();
+  await expect(
+    page.locator('a[aria-current="page"]').filter({ hasText: 'Уточнити вступ' }),
+  ).toHaveAttribute('href', '/projects/dyplomna-robota/proposals/44');
+});
+
 let validationStatus: ValidationStatus = 'succeeded';
 let acceptCalls = 0;
 let rejectCalls = 0;

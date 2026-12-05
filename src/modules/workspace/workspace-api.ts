@@ -6,8 +6,10 @@ import { matchesResourceType, maxResourceBytes } from './resource-formats';
 import { filePathError } from './file-path';
 import { parseMaterials } from './material-metadata';
 
-export type Snapshot = Omit<components['schemas']['ProjectStateDto'], 'directories'> & {
+type ApiSnapshot = components['schemas']['ProjectStateDto'];
+export type Snapshot = Omit<ApiSnapshot, 'directories' | 'project'> & {
   directories?: string[];
+  project: Omit<ApiSnapshot['project'], 'slug'> & { slug?: string | undefined };
 };
 export type TextFile = components['schemas']['ProjectTextFileDto'];
 export type MaterialChange =

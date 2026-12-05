@@ -222,6 +222,23 @@ test('Google sign-in handles linking conflicts without auto-linking', async ({ p
   await expect(page.getByRole('heading', { name: 'Ваші проєкти' })).toBeVisible();
 });
 
+test('returns a Google-only account to the server consent page', async ({ page }) => {
+  const consentPath = `/oauth/interaction/${'a'.repeat(21)}`;
+  await page.route('**' + consentPath, (route) =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: '<h1>Доступ до Typstoria</h1>',
+    }),
+  );
+  await page.route('**/api/auth/google', (route) =>
+    route.fulfill({ json: { ...loginResponse(), user: { ...user, hasPassword: false } } }),
+  );
+  await page.goto(`/auth/login?${new URLSearchParams({ returnTo: consentPath })}`);
+  await page.getByRole('button', { name: 'Продовжити через Google' }).click();
+  await expect(page).toHaveURL(new RegExp(`${consentPath}$`));
+  await expect(page.getByRole('heading', { name: 'Доступ до Typstoria' })).toBeVisible();
+});
+
 test('handles private 401 and an incomplete logout without leaking the session', async ({
   page,
 }) => {

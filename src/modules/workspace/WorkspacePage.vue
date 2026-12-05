@@ -69,7 +69,9 @@ import WorkspaceTabs from './WorkspaceTabs.vue';
 import FileAddMenu from './FileAddMenu.vue';
 import ProjectTransferDialog from '../templates/ProjectTransferDialog.vue';
 import WorkspaceMainMenu, { type WorkspaceMainMenuGroup } from './WorkspaceMainMenu.vue';
+import WorkspaceMcp from './WorkspaceMcp.vue';
 import { createProjectsApi, titleError } from '../projects/projects-api';
+import { projectPath, replaceProjectAddress } from '../projects/project-navigation';
 import { openPdfTab } from './pdf-tab';
 import { createLivePreview, type PreviewInput } from './live-preview';
 import type { PdfView } from './pdf-layout';
@@ -86,7 +88,7 @@ const WorkspaceHistory = defineAsyncComponent(() => import('./WorkspaceHistory.v
 const WorkspaceReview = defineAsyncComponent(() => import('../review/WorkspaceReview.vue'));
 const route = useRoute();
 const router = useRouter();
-const projectId = Number(route.params.projectId);
+const projectId = route.meta.projectAddress!.id;
 const ownerId = identitySession.user.value!.id;
 const preferences = createWorkspacePreferences(ownerId, projectId);
 const panelSizes = ref<PanelSizes>(preferences.panels);
@@ -106,7 +108,18 @@ const activeAnnotation = ref<number | null>(null);
 const commentsTrigger = ref<HTMLButtonElement | null>(null);
 const annotations = ref<Annotation[]>([]);
 const textSelection = ref<(TextSelection & { fileId: number }) | null>(null);
-const workspacePath = `/projects/${projectId}`;
+const workspacePath = computed(() =>
+  projectPath({
+    id: projectId,
+    slug: state.snapshot?.project.slug ?? route.meta.projectAddress?.slug,
+  }),
+);
+watch(
+  () => state.snapshot?.project.slug,
+  (slug) => {
+    if (slug) void replaceProjectAddress(router, route, { id: projectId, slug }, ownerId);
+  },
+);
 const historyOpen = computed(() => route.params.workspaceView === 'history');
 const reviewOpen = computed(() => route.params.workspaceView === 'proposals');
 const reviewBusy = ref(false);
@@ -115,8 +128,8 @@ const reviewRefreshing = ref(false);
 const reviewRevisionToCompile = ref<number | null>(null);
 function closeReview() {
   if (reviewBusy.value) return;
-  if (router.options.history.state.back === workspacePath) router.back();
-  else void router.replace(workspacePath);
+  if (router.options.history.state.back === workspacePath.value) router.back();
+  else void router.replace(workspacePath.value);
 }
 async function refreshAfterReview(revisionNumber: number) {
   reviewRevisionToRefresh.value = revisionNumber;
@@ -303,8 +316,8 @@ async function retryRestore() {
 }
 
 function closeHistory() {
-  if (router.options.history.state.back === workspacePath) router.back();
-  else void router.replace(workspacePath);
+  if (router.options.history.state.back === workspacePath.value) router.back();
+  else void router.replace(workspacePath.value);
 }
 
 watch(historyOpen, async (open) => {
@@ -521,9 +534,9 @@ function runWorkspaceCommand(id: string, trigger: HTMLElement) {
   else if (id === 'diagnostics') diagnosticsOpen.value = !diagnosticsOpen.value;
   else if (id === 'reset-layout') resetLayout();
   else if (id === 'context') void openContext();
-  else if (id === 'history') void router.push(`${workspacePath}/history`);
-  else if (id === 'backup') void router.push(`${workspacePath}/settings/backup`);
-  else if (id === 'proposals') void router.push(`${workspacePath}/proposals`);
+  else if (id === 'history') void router.push(`${workspacePath.value}/history`);
+  else if (id === 'backup') void router.push(`${workspacePath.value}/settings/backup`);
+  else if (id === 'proposals') void router.push(`${workspacePath.value}/proposals`);
   else if (id === 'save-template' || id === 'export-zip') {
     const snapshot = state.snapshot;
     if (!snapshot) return;
@@ -571,6 +584,7 @@ async function submitProjectAction() {
       const project = await projectsApi.rename(projectId, projectTitle.value, signal);
       if (signal.aborted || !state.snapshot) return;
       state.snapshot.project.title = project.title;
+      state.snapshot.project.slug = project.slug;
       state.snapshot.project.updatedAt = project.updatedAt;
       projectAction.value = null;
       model.pauseAutosave(false);
@@ -1782,8 +1796,16 @@ watch(
 onBeforeRouteLeave(() => !identitySession.user.value || allowLeave());
 onBeforeRouteUpdate((to, from) => {
   if (!identitySession.user.value) return true;
+  const sameProject = to.meta.projectAddress?.id === from.meta.projectAddress?.id;
+  if (
+    sameProject &&
+    to.params.projectRef !== from.params.projectRef &&
+    to.params.workspaceView === from.params.workspaceView &&
+    to.params.proposalId === from.params.proposalId
+  )
+    return true;
   if (reviewBusy.value) return false;
-  return to.params.projectId === from.params.projectId || allowLeave();
+  return sameProject || allowLeave();
 });
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!workspaceAtRisk.value) return;
@@ -1987,6 +2009,12 @@ onBeforeUnmount(() => {
           >
             Контекст
           </button>
+          <WorkspaceMcp
+            v-if="!state.conflict"
+            :project-id="projectId"
+            :project-title="state.snapshot.project.title"
+            :project-slug="state.snapshot.project.slug"
+          />
           <RouterLink
             v-if="!state.conflict"
             id="workspace-history-link"
@@ -2291,6 +2319,7 @@ onBeforeUnmount(() => {
       <WorkspaceReview
         v-if="reviewOpen"
         :project-id="projectId"
+        :workspace-path="workspacePath"
         :head-id="state.snapshot.revision.id"
         :head-number="state.snapshot.revision.number"
         :can-decide="

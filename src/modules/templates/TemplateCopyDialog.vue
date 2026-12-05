@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ModalDialog from '../../shared/ui/ModalDialog.vue';
 import { titleError } from '../projects/projects-api';
+import { projectPath } from '../projects/project-navigation';
 import { createTemplatesApi, transferError, type Source } from './templates-api';
 
 const props = defineProps<{ source: Source; templateTitle: string; keys: Map<string, string> }>();
@@ -29,7 +30,7 @@ async function copy() {
   try {
     const result = await api.copy(props.source, name, key, controller.signal);
     controller.signal.throwIfAborted();
-    await router.push(`/projects/${result.projectId}`);
+    await router.push(projectPath({ id: result.projectId, slug: result.slug }));
   } catch (cause) {
     if (!controller.signal.aborted)
       error.value = transferError(

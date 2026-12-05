@@ -1,4 +1,5 @@
 import { githubBackupApi, githubId, githubUrl, oauthState } from './github-backup-api';
+import { safeProjectPath } from '../projects/project-navigation';
 
 export const GITHUB_CALLBACK = '/integrations/github/callback';
 const account = '/settings/account';
@@ -14,7 +15,7 @@ type Pending = {
 let callback: URLSearchParams | undefined;
 
 function destination(value: unknown): string {
-  return typeof value === 'string' && /^\/projects\/[1-9]\d{0,9}\/settings\/backup$/.test(value)
+  return typeof value === 'string' && value.endsWith('/settings/backup') && safeProjectPath(value)
     ? value
     : account;
 }

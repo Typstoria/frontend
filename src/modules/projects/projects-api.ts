@@ -1,10 +1,12 @@
 import { ApiError } from '../../shared/api/client';
 import type { RequestOptions } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
+import { isProjectSlug } from './project-navigation';
 
 type ApiProject = components['schemas']['ProjectDto'];
-export type Project = Omit<ApiProject, 'preview'> & {
+export type Project = Omit<ApiProject, 'preview' | 'slug'> & {
   preview: { revisionId: number; version: string } | null;
+  slug?: string;
 };
 type ApiProjectList = components['schemas']['ProjectListDto'];
 export type ProjectList = Omit<ApiProjectList, 'items'> & { items: Project[] };
@@ -50,6 +52,7 @@ export function parseProject(value: unknown): Project {
     !id(value.id) ||
     typeof value.title !== 'string' ||
     titleError(value.title) ||
+    (value.slug !== undefined && !isProjectSlug(value.slug)) ||
     !id(value.currentRevisionId) ||
     !date(value.createdAt) ||
     !date(value.updatedAt)
@@ -58,6 +61,7 @@ export function parseProject(value: unknown): Project {
   return {
     id: value.id,
     title: value.title,
+    ...(isProjectSlug(value.slug) ? { slug: value.slug } : {}),
     currentRevisionId: value.currentRevisionId,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -90,6 +94,7 @@ export function parseProjectCreated(value: unknown): ProjectCreated {
     !id(value.projectId) ||
     !id(value.revisionId) ||
     !id(value.mainFileId) ||
+    (value.slug !== undefined && !isProjectSlug(value.slug)) ||
     value.revisionNumber !== 1 ||
     typeof value.manifestHash !== 'string' ||
     !/^[a-f0-9]{64}$/.test(value.manifestHash) ||
@@ -98,6 +103,7 @@ export function parseProjectCreated(value: unknown): ProjectCreated {
     invalid();
   return {
     projectId: value.projectId,
+    ...(isProjectSlug(value.slug) ? { slug: value.slug } : {}),
     revisionId: value.revisionId,
     revisionNumber: 1,
     mainFileId: value.mainFileId,
@@ -167,6 +173,12 @@ export function createProjectsApi(request: Request) {
         await request(`/projects/${projectId}`, signal ? { signal } : {}),
       );
       if (project.id !== projectId) invalid();
+      return project;
+    },
+    async getBySlug(slug: string) {
+      if (!isProjectSlug(slug)) throw new Error('Invalid project slug');
+      const project = parseProject(await request(`/projects/by-slug/${slug}`));
+      if (!project.slug) invalid();
       return project;
     },
     async preview(projectId: number, version: string, signal: AbortSignal) {

@@ -1,4 +1,5 @@
 import { SHARED_TEMPLATE_PATH } from '../templates/share-navigation';
+import { safeProjectPath } from '../projects/project-navigation';
 
 export function takeEmailChallenge(
   location: Pick<Location, 'hash' | 'pathname' | 'search'>,
@@ -11,17 +12,16 @@ export function takeEmailChallenge(
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 
+export function isMcpConsentPath(path: string): boolean {
+  return /^\/oauth\/interaction\/[A-Za-z0-9_-]{21}$/.test(path);
+}
+
 export function safeReturnTo(value: unknown): string {
   // Only known private destinations. Never forward credentials, fragments or external URLs.
   if (value === '/settings/account' || value === '/templates' || value === SHARED_TEMPLATE_PATH)
     return value;
   if (typeof value === 'string') {
-    const route =
-      /^\/projects\/([1-9][0-9]{0,9})(?:\/settings\/backup|\/history|\/proposals(?:\/([1-9][0-9]{0,9}))?)?$/.exec(
-        value,
-      );
-    if (route && Number(route[1]) <= 2147483647 && (!route[2] || Number(route[2]) <= 2147483647))
-      return value;
+    if (isMcpConsentPath(value) || safeProjectPath(value)) return value;
   }
   return '/projects';
 }

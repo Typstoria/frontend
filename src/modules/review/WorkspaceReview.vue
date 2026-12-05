@@ -28,6 +28,7 @@ import type { components } from '../../shared/api/schema';
 
 const props = defineProps<{
   projectId: number;
+  workspacePath: string;
   headId: number;
   headNumber: number;
   canDecide: boolean;
@@ -38,7 +39,7 @@ const PdfDocument = defineAsyncComponent(() => import('../workspace/PdfDocument.
 const route = useRoute();
 const api = createReviewApi(identitySession.request);
 const workspace = createWorkspaceApi(identitySession.request);
-const listPath = `/projects/${props.projectId}/proposals`;
+const listPath = computed(() => `${props.workspacePath}/proposals`);
 const selectedId = computed(() => Number(route.params.proposalId) || null);
 const items = shallowRef<Proposal[]>([]);
 const cursor = ref<number | null>(null);

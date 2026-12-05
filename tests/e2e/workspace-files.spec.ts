@@ -658,7 +658,9 @@ test('opens workspace menus with the keyboard and confirms project deletion expl
   await page.route('**/api/projects/1', async (route) => {
     if (route.request().method() === 'PATCH') {
       api.server.title = route.request().postDataJSON().title;
-      return route.fulfill({ json: snapshot(api.server).project });
+      return route.fulfill({
+        json: { ...snapshot(api.server).project, slug: 'nova-nazva-proiektu' },
+      });
     }
     expect(route.request().method()).toBe('DELETE');
     deletes++;
@@ -690,6 +692,11 @@ test('opens workspace menus with the keyboard and confirms project deletion expl
   await page.getByRole('button', { name: 'Зберегти', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Перейменувати проєкт' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Нова назва проєкту' })).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\/nova-nazva-proiektu$/);
+  await expect(page.getByRole('link', { name: 'Історія версій' })).toHaveAttribute(
+    'href',
+    '/projects/nova-nazva-proiektu/history',
+  );
 
   const openDelete = async () => {
     await openGroup('Проєкт');

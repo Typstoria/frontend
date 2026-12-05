@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import BrandLogo from '../../shared/ui/BrandLogo.vue';
 import { identitySession } from './identity-session';
 import { describeAuthError } from './auth-errors';
-import { safeReturnTo, consumeChallenge } from './email-challenge';
+import { safeReturnTo, consumeChallenge, isMcpConsentPath } from './email-challenge';
 import GoogleSignInButton from './GoogleSignInButton.vue';
 import PasswordField from './PasswordField.vue';
 
@@ -115,7 +115,7 @@ async function submit() {
       startCooldown();
     } else if (flow === 'login') {
       await identitySession.login({ email: email.value.trim(), password: password.value }, signal);
-      await router.replace(returnTo);
+      await finishSignIn();
     } else if (flow === 'register') {
       await identitySession.api.register(
         { email: email.value.trim(), password: password.value },
@@ -139,10 +139,15 @@ async function submit() {
   });
 }
 
+async function finishSignIn() {
+  if (isMcpConsentPath(returnTo)) window.location.replace(returnTo);
+  else await router.replace(returnTo);
+}
+
 async function googleSignIn(credential: string) {
   await run(async () => {
     await identitySession.google(credential, controller.signal);
-    await router.replace(returnTo);
+    await finishSignIn();
   });
 }
 

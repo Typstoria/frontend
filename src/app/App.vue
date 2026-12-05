@@ -5,6 +5,7 @@ import { identitySession } from '../modules/identity/identity-session';
 import { disableGoogleAutoSelect } from '../modules/identity/google-identity';
 import { SHARED_TEMPLATE_PATH } from '../modules/templates/share-navigation';
 import BrandLogo from '../shared/ui/BrandLogo.vue';
+import LoadError from '../shared/ui/LoadError.vue';
 import { safeReturnTo } from '../modules/identity/email-challenge';
 import {
   allowWorkspaceLogout,
@@ -15,11 +16,15 @@ const route = useRoute();
 const router = useRouter();
 const { user } = identitySession;
 const pageKey = computed(() => {
-  const path = route.meta.workspaceLayout
-    ? `/projects/${String(route.params.projectId)}`
-    : route.path;
+  const path =
+    route.meta.projectRoute && route.meta.projectAddress
+      ? `${String(route.name)}:${route.meta.projectAddress.id}`
+      : route.path;
   return route.meta.requiresAuth ? `${path}:${user.value?.id ?? 'anonymous'}` : path;
 });
+function retryProjectLookup() {
+  void router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
+}
 const signingOut = ref(false);
 let checkingSession = false;
 const controller = new AbortController();
@@ -147,7 +152,15 @@ async function logout() {
       Демонстраційний макет · дані документа не зберігаються
     </div>
     <main id="main-content" tabindex="-1">
-      <RouterView v-if="!route.meta.requiresAuth || user" :key="pageKey" />
+      <LoadError
+        v-if="user && route.meta.projectLookupError"
+        variant="page"
+        title="Не вдалося відкрити проєкт"
+        :message="route.meta.projectLookupError"
+        retry-label="Повторити"
+        @retry="retryProjectLookup"
+      />
+      <RouterView v-else-if="!route.meta.requiresAuth || user" :key="pageKey" />
     </main>
   </div>
 </template>

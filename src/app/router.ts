@@ -3,11 +3,25 @@ import { nextTick } from 'vue';
 import { SHARED_TEMPLATE_PATH, shareToken } from '../modules/templates/share-navigation';
 import { captureGithubCallback, GITHUB_CALLBACK } from '../modules/backup/github-connection-flow';
 import { identitySession } from '../modules/identity/identity-session';
-import { captureInitialChallenge, safeReturnTo } from '../modules/identity/email-challenge';
+import { ApiError } from '../shared/api/client';
+import { createProjectsApi } from '../modules/projects/projects-api';
+import {
+  canonicalProjectLocation,
+  isProjectSlug,
+  legacyProjectId,
+  takeProjectAddress,
+} from '../modules/projects/project-navigation';
+import {
+  captureInitialChallenge,
+  isMcpConsentPath,
+  safeReturnTo,
+} from '../modules/identity/email-challenge';
 
 // Remove email credentials before Router observes the initial URL/history entry.
 captureInitialChallenge();
 captureGithubCallback();
+
+const projectsApi = createProjectsApi(identitySession.request);
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,14 +33,16 @@ export const router = createRouter({
       meta: { title: 'Проєкти', requiresAuth: true },
     },
     {
-      path: '/projects/:projectId([1-9][0-9]{0,9})/:workspaceView(history|proposals)?/:proposalId([1-9][0-9]{0,9})?',
+      path: '/projects/:projectRef([a-z0-9-]+)/:workspaceView(history|proposals)?/:proposalId([1-9][0-9]{0,9})?',
+      name: 'project-workspace',
       component: () => import('../modules/workspace/WorkspacePage.vue'),
-      meta: { title: 'Редактор', requiresAuth: true, workspaceLayout: true },
+      meta: { title: 'Редактор', requiresAuth: true, workspaceLayout: true, projectRoute: true },
     },
     {
-      path: '/projects/:projectId([1-9][0-9]{0,9})/settings/backup',
+      path: '/projects/:projectRef([a-z0-9-]+)/settings/backup',
+      name: 'project-backup',
       component: () => import('../modules/backup/ProjectBackupPage.vue'),
-      meta: { title: 'Резервна копія в GitHub', requiresAuth: true },
+      meta: { title: 'Резервна копія в GitHub', requiresAuth: true, projectRoute: true },
     },
     {
       path: GITHUB_CALLBACK,
@@ -79,7 +95,7 @@ export const router = createRouter({
 
 let pendingShareFragment = '';
 
-router.beforeEach((to, from) => {
+router.beforeEach(async (to, from) => {
   if (to.path === SHARED_TEMPLATE_PATH) {
     const fragment = pendingShareFragment;
     pendingShareFragment = '';
@@ -104,7 +120,38 @@ router.beforeEach((to, from) => {
     ['login', 'register'].includes(String(to.params.flow)) &&
     authenticated
   ) {
-    return safeReturnTo(to.query.returnTo);
+    const returnTo = safeReturnTo(to.query.returnTo);
+    if (isMcpConsentPath(returnTo)) {
+      window.location.replace(returnTo);
+      return false;
+    }
+    return returnTo;
+  }
+  if (!to.meta.projectRoute) return;
+  const ref = String(to.params.projectRef);
+  const id = legacyProjectId(ref);
+  if (id !== undefined) {
+    to.meta.projectAddress = { id };
+    return;
+  }
+  if (!isProjectSlug(ref)) return '/404';
+  const owner = identitySession.user.value;
+  if (!owner) return false;
+  if (ref === from.params.projectRef && from.meta.projectAddress) {
+    to.meta.projectAddress = from.meta.projectAddress;
+    return;
+  }
+  try {
+    const project = takeProjectAddress(ref, owner.id) ?? (await projectsApi.getBySlug(ref));
+    if (identitySession.user.value?.id !== owner.id) return false;
+    const canonical = canonicalProjectLocation(to, project, owner.id);
+    if (canonical) return canonical;
+    to.meta.projectAddress = { id: project.id, slug: project.slug };
+  } catch (error) {
+    if (error instanceof ApiError && [403, 404].includes(error.status)) return '/404';
+    if (!identitySession.isAuthenticated())
+      return { path: '/auth/login', query: { returnTo: safeReturnTo(to.path) } };
+    to.meta.projectLookupError = 'Перевірте з’єднання та спробуйте ще раз.';
   }
 });
 
@@ -126,8 +173,9 @@ router.afterEach(async (to, from) => {
   if (
     to.meta.workspaceLayout &&
     from.meta.workspaceLayout &&
-    to.params.projectId === from.params.projectId &&
-    (to.params.workspaceView !== from.params.workspaceView ||
+    to.meta.projectAddress?.id === from.meta.projectAddress?.id &&
+    (to.params.projectRef !== from.params.projectRef ||
+      to.params.workspaceView !== from.params.workspaceView ||
       to.params.proposalId !== from.params.proposalId)
   )
     return;
