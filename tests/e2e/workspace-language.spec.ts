@@ -243,6 +243,8 @@ test('drops formatting when the buffer changes before the reply', async ({ page 
   try {
     await page.goto('/projects/1');
     const editor = page.getByRole('textbox', { name: 'Вихідний текст' });
+    await expect(editor).toBeEditable();
+    await expect(editor).toHaveText(saved);
     const query = page.waitForRequest('**/api/editor-sessions/*/query');
     await languageCommand(page, info.project.name === 'mobile', 'Форматувати файл');
     await query;

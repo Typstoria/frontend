@@ -227,7 +227,10 @@ test('returns a Google-only account to the server consent page', async ({ page }
   await page.route('**' + consentPath, (route) =>
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
-      body: '<h1>Доступ до Typstoria</h1>',
+      body: Buffer.from(
+        '<!doctype html><meta charset="utf-8"><h1>Доступ до Typstoria</h1>',
+        'utf8',
+      ),
     }),
   );
   await page.route('**/api/auth/google', (route) =>

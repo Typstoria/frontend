@@ -416,9 +416,19 @@ test('keeps one context tab and preserves a closed file draft and undo history',
   await page.keyboard.press('Alt+ArrowLeft');
   await expect(tabs.getByRole('tab').nth(1)).toHaveAccessibleName(/^notes\.typ/);
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
-    await notesTab.dragTo(tabs.getByRole('tab', { name: 'main.typ', exact: true }), {
-      targetPosition: { x: 8, y: 12 },
-    });
+    await notesTab.hover();
+    const target = await tabs.getByRole('tab', { name: 'main.typ', exact: true }).boundingBox();
+    if (!target) throw new Error('The main.typ tab is not visible');
+    const x = target.x + 8;
+    const y = target.y + target.height / 2;
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + 1, y, { steps: 8 });
+      // Give Firefox a move inside the target after dragenter to dispatch dragover.
+      await page.mouse.move(x, y);
+    } finally {
+      await page.mouse.up();
+    }
     await expect(tabs.getByRole('tab').first()).toHaveAccessibleName(/^notes\.typ/);
   }
   await notesTab.focus();
