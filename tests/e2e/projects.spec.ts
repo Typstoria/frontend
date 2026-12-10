@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
 
 const user = {
   id: 1,
@@ -36,6 +37,43 @@ async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Увійти', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ваші проєкти' })).toBeVisible();
 }
+async function mockCreatedWorkspace(page: Page, title: string, slug?: string) {
+  const entry = { ...project(50, title), ...(slug ? { slug } : {}) };
+  const file = {
+    fileId: created.mainFileId,
+    path: 'main.typ',
+    contentKind: 'text',
+    sha256: created.manifestHash,
+    sizeBytes: 7,
+    mediaType: 'text/plain',
+  };
+  if (slug) {
+    await page.route(`**/api/projects/by-slug/${slug}`, (route) => route.fulfill({ json: entry }));
+  }
+  await page.route('**/api/projects/50/state**', (route) =>
+    route.fulfill({
+      json: {
+        project: entry,
+        mainFileId: created.mainFileId,
+        contextText: '',
+        revision: {
+          id: created.revisionId,
+          number: created.revisionNumber,
+          parentRevisionId: null,
+          createdAt: entry.createdAt,
+          manifestHash: created.manifestHash,
+          commitSha: null,
+          historySyncStatus: created.historySyncStatus,
+        },
+        tree: [file],
+      },
+    }),
+  );
+  await page.route('**/api/projects/50/files/100?*', (route) =>
+    route.fulfill({ json: { ...file, revisionId: created.revisionId, content: '= Hello' } }),
+  );
+}
+
 async function action(page: Page, title: string, name: 'Перейменувати' | 'Видалити') {
   const trigger = page.getByRole('button', { name: `Дії: ${title}`, exact: true });
   const item = page.getByRole('button', { name, exact: true });
@@ -67,6 +105,10 @@ test.beforeEach(async ({ page }) => {
     }),
   );
   await page.route('**/api/auth/me', (route) => route.fulfill({ json: user }));
+  await page.route('**/api/templates/system', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/templates?*', (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null } }),
+  );
   await page.route('**/api/projects**', (route) => {
     expect(route.request().headers().authorization).toBe('Bearer 1.project-test-secret');
     return route.fulfill({ json: { items: [], nextCursor: null } });
@@ -224,6 +266,7 @@ test('does not let an older search response replace the latest query', async ({ 
 test('creates, renames and deletes projects with validation and explicit confirmation', async ({
   page,
 }) => {
+  await mockCreatedWorkspace(page, 'Дипломна робота');
   let items = [project(10, 'Курсова робота')];
   await page.route('**/api/projects?*', (route) =>
     route.fulfill({ json: { items, nextCursor: null } }),
@@ -250,14 +293,18 @@ test('creates, renames and deletes projects with validation and explicit confirm
   await expect(rows(page)).toHaveCount(1);
   await page.getByRole('button', { name: 'Новий проєкт', exact: true }).click();
   await expect(page.getByLabel('Назва', { exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('від 1 до 200');
   await page.getByLabel('Назва', { exact: true }).fill('я'.repeat(201));
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByLabel('Назва', { exact: true }).fill('  Дипломна робота  ');
   await page.getByLabel('Назва', { exact: true }).press('Enter');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/50$/);
+  await expect(page.getByRole('heading', { name: 'Дипломна робота', exact: true })).toBeVisible();
+  await expect(page.locator('.cm-content')).toHaveText('= Hello');
+  await page.goBack();
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText('Дипломна робота');
   await action(page, 'Дипломна робота', 'Перейменувати');
@@ -346,35 +393,29 @@ test('keeps loaded pages after a pagination failure and retries the same cursor'
   await expect(page.getByRole('button', { name: 'Завантажити ще' })).toHaveCount(0);
 });
 
-test('reuses the create key after lost responses, failed metadata reads and dialog reopening', async ({
-  page,
-}) => {
+test('reuses the create key after lost responses and dialog reopening', async ({ page }) => {
   const keys: string[] = [];
-  let metadataFails = true;
+  await mockCreatedWorkspace(page, 'Диплом');
   await page.route('**/api/projects', (route) => {
     keys.push(route.request().headers()['idempotency-key']!);
     if (keys.length === 1) return route.abort();
     return route.fulfill({ status: 201, json: created });
   });
-  await page.route('**/api/projects/50', (route) =>
-    metadataFails
-      ? route.fulfill({ status: 503, json: error() })
-      : route.fulfill({ json: project(50, 'Диплом') }),
-  );
   await signIn(page);
   await page.getByRole('button', { name: 'Новий проєкт', exact: true }).click();
   await page.getByLabel('Назва', { exact: true }).fill('Диплом');
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Не вдалося підтвердити створення');
-  await page.getByRole('button', { name: 'Скасувати', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Новий проєкт', exact: true }).click();
   await expect(page.getByLabel('Назва', { exact: true })).toHaveValue('Диплом');
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  metadataFails = false;
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
-  await expect(rows(page)).toHaveCount(1);
-  expect(keys).toHaveLength(3);
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/50$/);
+  await expect(page.getByRole('heading', { name: 'Диплом', exact: true })).toBeVisible();
+  expect(keys).toHaveLength(2);
   expect(new Set(keys).size).toBe(1);
 });
 
@@ -438,16 +479,18 @@ test('prevents concurrent submits and closing an in-flight create', async ({ pag
     await pending;
     return route.fulfill({ status: 201, json: created });
   });
-  await page.route('**/api/projects/50', (route) => route.fulfill({ json: project(50) }));
+  await mockCreatedWorkspace(page, 'Проєкт');
   await signIn(page);
   await page.getByRole('button', { name: 'Новий проєкт', exact: true }).click();
   await page.getByLabel('Назва', { exact: true }).fill('Проєкт');
-  await page.getByRole('button', { name: 'Створити', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Зачекайте…' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Далі', exact: true }).click();
+  await page.getByRole('button', { name: 'Пропустити', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Створюємо…' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Скасувати', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Назад', exact: true })).toBeDisabled();
   release();
+  await expect(page).toHaveURL(/\/projects\/50$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(calls).toBe(1);
 });
@@ -513,7 +556,7 @@ test('keeps long titles, action menus and dialogs within desktop and mobile scre
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     await page.keyboard.press('Shift+Tab');
-    await expect(modal.getByRole('button', { name: 'Створити', exact: true })).toBeFocused();
+    await expect(modal.getByRole('button', { name: 'Далі', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Новий проєкт', exact: true })).toBeFocused();
   }
@@ -522,4 +565,89 @@ test('keeps long titles, action menus and dialogs within desktop and mobile scre
   );
   await action(page, 'Дипломна робота', 'Видалити');
   await page.screenshot({ path: testInfo.outputPath('delete-dialog.png'), fullPage: true });
+});
+
+test('searches every template page and retries creation with the selected source', async ({
+  page,
+}) => {
+  const attempts: string[] = [];
+  const slug = 'mii-proiekt';
+  await mockCreatedWorkspace(page, 'Мій проєкт', slug);
+  const archive = Buffer.from(
+    zipSync(
+      {
+        '.typstoria/transfer.json': strToU8(JSON.stringify({ entrypoint: 'main.typ' })),
+        'main.typ': strToU8('= Приклад документа'),
+      },
+      { level: 0 },
+    ),
+  );
+  await page.route('**/api/templates/**/cover-source', (route) =>
+    route.fulfill({ contentType: 'application/zip', body: archive }),
+  );
+  await page.route('**/api/templates/system', (route) =>
+    route.fulfill({ json: [{ key: 'article', title: 'Стаття', description: 'Науковий текст' }] }),
+  );
+  await page.route('**/api/templates?*', (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor');
+    const items = cursor
+      ? [{ id: 4, title: 'Звіт', description: 'Результати вимірювань' }]
+      : [{ id: 5, title: 'Конспект', description: '' }];
+    return route.fulfill({
+      json: {
+        items: items.map((item) => ({
+          ...item,
+          sizeBytes: 200,
+          includeContext: false,
+          createdAt: user.createdAt,
+        })),
+        nextCursor: cursor ? null : 5,
+      },
+    });
+  });
+  await page.route('**/api/templates/4/copy', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ title: 'Мій проєкт' });
+    attempts.push(route.request().headers()['idempotency-key']!);
+    return attempts.length === 1
+      ? route.fulfill({ status: 503, json: error() })
+      : route.fulfill({ json: { ...created, slug } });
+  });
+  await signIn(page);
+  const open = page.getByRole('button', { name: 'Новий проєкт' });
+  await open.click();
+  const dialog = page.getByRole('dialog');
+  const title = dialog.getByLabel('Назва');
+  await title.fill('Мій проєкт');
+  await dialog.getByRole('button', { name: 'Далі' }).click();
+  const stepHeading = dialog.getByRole('heading', { name: 'Шаблон проєкту' });
+  await expect(stepHeading).toBeFocused();
+  const search = dialog.getByRole('searchbox', { name: 'Пошук шаблонів' });
+  await expect(dialog.getByRole('button', { name: 'Пропустити' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Системні', exact: true }).click();
+  const article = dialog.getByRole('listitem').filter({ hasText: 'Стаття' });
+  await expect(article.locator('img[src^="blob:"]')).toHaveCount(1, { timeout: 20_000 });
+  await search.fill('ЗВІТ вимірювань');
+  await search.press('Enter');
+  await expect(dialog.getByText('Шаблонів не знайдено')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Мої шаблони', exact: true }).click();
+  await dialog.getByRole('button', { name: /Звіт/ }).click();
+  await expect(dialog.getByRole('button', { name: /Звіт/, pressed: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Назад' }).click();
+  await expect(title).toHaveValue('Мій проєкт');
+  await expect(title).toBeFocused();
+  await dialog.getByRole('button', { name: 'Далі' }).click();
+  await dialog.getByRole('button', { name: 'Створити', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Повторіть спробу');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(title).toHaveValue('Мій проєкт');
+  await dialog.getByRole('button', { name: 'Далі' }).click();
+  await expect(dialog.getByRole('button', { name: /Звіт/, pressed: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Створити', exact: true }).click();
+  await expect(page).toHaveURL(/\/projects\/mii-proiekt$/);
+  await expect(page.getByRole('heading', { name: 'Мій проєкт', exact: true })).toBeVisible();
+  await expect(page.locator('.cm-content')).toHaveText('= Hello');
+  expect(attempts[0]).toMatch(/^[\w-]+$/);
+  expect(attempts).toEqual([attempts[0], attempts[0]]);
 });

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { ApiError } from '../../shared/api/client';
 import ModalDialog from '../../shared/ui/ModalDialog.vue';
 import LoadError from '../../shared/ui/LoadError.vue';
 import { identitySession } from '../identity/identity-session';
+import type { TemplateOption } from '../templates/ProjectTemplatePicker.vue';
+import { createTemplatesApi, transferError } from '../templates/templates-api';
 import { createProjectsApi, titleError } from './projects-api';
 import { projectPath } from './project-navigation';
 import type { Project } from './projects-api';
@@ -12,11 +14,16 @@ import DocumentCover from '../../shared/ui/DocumentCover.vue';
 import './projects.css';
 
 const ImportZipDialog = defineAsyncComponent(() => import('../templates/ImportZipDialog.vue'));
+const ProjectTemplatePicker = defineAsyncComponent(
+  () => import('../templates/ProjectTemplatePicker.vue'),
+);
 const importOpen = ref(false);
 const importOpened = ref(false);
 
 type Dialog = { kind: 'create' } | { kind: 'rename' | 'delete'; project: Project };
+const router = useRouter();
 const api = createProjectsApi(identitySession.request);
+const templatesApi = createTemplatesApi();
 const controller = new AbortController();
 const projects = ref<Project[]>([]);
 const searchInput = ref('');
@@ -32,8 +39,11 @@ const activeActions = ref<number | null>(null);
 const actionMenuLeft = ref(false);
 const dialog = ref<Dialog | null>(null);
 const dialogOpen = ref(false);
+const modal = ref<InstanceType<typeof ModalDialog>>();
+const templateStep = ref(false);
 const dialogTrigger = ref<HTMLElement | null>(null);
 const title = ref('');
+const template = ref<TemplateOption | null>(null);
 const fieldError = ref('');
 const mutationError = ref('');
 const busy = ref(false);
@@ -47,10 +57,11 @@ let refreshAfterDialog = false;
 let pendingSearchReload = false;
 // Keep the key across explicit retries and closing/reopening a failed create dialog.
 // It stays in this page's memory, alongside the current session, never browser storage.
-let createAttempt: { title: string; key: string } | null = null;
+let createAttempt: { title: string; template: TemplateOption | null; key: string } | null = null;
 
 const dialogTitle = computed(() => {
-  if (dialog.value?.kind === 'create') return 'Новий проєкт';
+  if (dialog.value?.kind === 'create')
+    return templateStep.value ? 'Шаблон проєкту' : 'Новий проєкт';
   return dialog.value?.kind === 'rename' ? 'Перейменувати проєкт' : 'Видалити проєкт?';
 });
 const showGridSkeleton = computed(
@@ -169,11 +180,23 @@ function openDialog(value: Dialog) {
   unavailable.value = false;
   notice.value = '';
   title.value = value.kind === 'create' ? (createAttempt?.title ?? '') : value.project.title;
+  templateStep.value = false;
+  template.value = value.kind === 'create' ? (createAttempt?.template ?? null) : null;
   dialog.value = value;
   dialogOpen.value = true;
 }
 function dismiss() {
   if (!busy.value) dialogOpen.value = false;
+}
+function selectTemplate(option: TemplateOption | null) {
+  template.value = option;
+  mutationError.value = '';
+}
+async function backToTitle() {
+  templateStep.value = false;
+  mutationError.value = '';
+  await nextTick();
+  document.getElementById('project-title')?.focus();
 }
 async function closed() {
   const current = dialog.value;
@@ -192,7 +215,7 @@ async function closed() {
   }
 }
 
-async function submit() {
+async function submit(skipTemplate = false) {
   const current = dialog.value;
   if (!current || busy.value || unavailable.value) return;
   fieldError.value = current.kind === 'delete' ? '' : titleError(title.value);
@@ -201,22 +224,40 @@ async function submit() {
     document.getElementById('project-title')?.focus();
     return;
   }
+  if (current.kind === 'create') {
+    if (!templateStep.value) {
+      templateStep.value = true;
+      await nextTick();
+      modal.value?.focusTitle();
+      return;
+    }
+    if (skipTemplate) template.value = null;
+    else if (!template.value) return;
+  }
   busy.value = true;
   try {
     if (current.kind === 'create') {
       const trimmed = title.value.trim();
-      if (createAttempt?.title !== trimmed)
-        createAttempt = { title: trimmed, key: crypto.randomUUID() };
-      const created = await api.create(trimmed, createAttempt!.key, controller.signal);
-      // Create returns revision metadata, so fetch the canonical title and timestamps.
-      const project = await api.get(created.projectId, controller.signal);
+      const selected = template.value;
+      if (
+        createAttempt?.title !== trimmed ||
+        JSON.stringify(createAttempt.template?.source) !== JSON.stringify(selected?.source)
+      )
+        createAttempt = { title: trimmed, template: selected, key: crypto.randomUUID() };
+      const created = selected
+        ? await templatesApi.copy(selected.source, trimmed, createAttempt.key, controller.signal)
+        : await api.create(trimmed, createAttempt.key, controller.signal);
       controller.signal.throwIfAborted();
-      projects.value = [project, ...projects.value.filter((item) => item.id !== project.id)].sort(
-        (a, b) => b.id - a.id,
-      );
       createAttempt = null;
-      refreshAfterDialog = appliedSearch.value !== '';
-      notice.value = 'Проєкт створено.';
+      // If navigation fails, refresh the list so the created project can still be opened.
+      refreshAfterDialog = true;
+      notice.value = 'Проєкт створено. Його можна відкрити зі списку.';
+      try {
+        await router.push(projectPath({ id: created.projectId, slug: created.slug }));
+      } catch {
+        // The project is already saved. Leave the user on the refreshed project list.
+      }
+      if (controller.signal.aborted) return;
     } else if (current.kind === 'rename') {
       const project = await api.rename(current.project.id, title.value, controller.signal);
       controller.signal.throwIfAborted();
@@ -242,7 +283,9 @@ async function submit() {
     if (error instanceof ApiError && error.status === 404) {
       if (current.kind === 'create') {
         createAttempt = null;
-        mutationError.value = 'Створений проєкт уже видалено. Спробуйте створити новий.';
+        mutationError.value = template.value
+          ? 'Шаблон більше недоступний. Виберіть інший або створіть проєкт без шаблону.'
+          : 'Не вдалося створити проєкт. Повторіть спробу.';
       } else {
         projects.value = projects.value.filter((item) => item.id !== current.project.id);
         unavailable.value = true;
@@ -250,12 +293,21 @@ async function submit() {
       }
     } else if (error instanceof ApiError && error.status === 400 && current.kind !== 'delete') {
       fieldError.value = 'Перевірте назву: від 1 до 200 символів без керівних символів.';
+      if (current.kind === 'create') {
+        busy.value = false;
+        await backToTitle();
+      }
     } else if (error instanceof ApiError && error.status === 429) {
       mutationError.value = 'Забагато запитів. Спробуйте трохи пізніше.';
     } else {
       mutationError.value =
         current.kind === 'create'
-          ? 'Не вдалося підтвердити створення. Перевірте підключення та повторіть спробу з тією самою назвою.'
+          ? template.value
+            ? transferError(
+                error,
+                'Не вдалося підтвердити створення. Повторіть спробу з тією самою назвою й шаблоном.',
+              )
+            : 'Не вдалося підтвердити створення. Перевірте підключення та повторіть спробу з тією самою назвою.'
           : current.kind === 'rename'
             ? 'Не вдалося зберегти назву. Перевірте підключення та повторіть спробу.'
             : 'Не вдалося підтвердити видалення. Перевірте підключення та повторіть спробу.';
@@ -430,14 +482,51 @@ onBeforeUnmount(() => {
 
     <ImportZipDialog v-if="importOpened" :open="importOpen" @dismiss="importOpen = false" />
     <ModalDialog
+      ref="modal"
       :open="dialogOpen"
       :title="dialogTitle"
+      :dialog-class="templateStep ? 'project-template-dialog' : ''"
       :busy="busy"
       :return-focus="dialogTrigger"
       @dismiss="dismiss"
       @closed="closed"
     >
-      <form v-if="dialog" novalidate @submit.prevent="submit">
+      <form
+        v-if="dialog?.kind === 'create' && templateStep"
+        class="project-template-form"
+        novalidate
+        @submit.prevent="submit()"
+      >
+        <ProjectTemplatePicker
+          :model-value="template"
+          :disabled="busy"
+          @update:model-value="selectTemplate"
+        />
+        <p v-if="mutationError" class="form-message form-error" role="alert">{{ mutationError }}</p>
+        <div class="modal-actions project-template-actions">
+          <button
+            type="button"
+            class="button button-quiet project-template-back"
+            :disabled="busy"
+            @click="backToTitle"
+          >
+            Назад
+          </button>
+          <button
+            type="button"
+            class="button"
+            :class="template ? 'button-secondary' : 'button-primary'"
+            :disabled="busy"
+            @click="submit(true)"
+          >
+            {{ busy && !template ? 'Створюємо…' : 'Пропустити' }}
+          </button>
+          <button v-if="template" type="submit" class="button button-primary" :disabled="busy">
+            {{ busy ? 'Створюємо…' : 'Створити' }}
+          </button>
+        </div>
+      </form>
+      <form v-else-if="dialog" novalidate @submit.prevent="submit()">
         <template v-if="dialog.kind === 'delete'">
           <p class="delete-project-name">{{ dialog.project.title }}</p>
           <p id="delete-warning" class="muted">
@@ -483,7 +572,7 @@ onBeforeUnmount(() => {
               busy
                 ? 'Зачекайте…'
                 : dialog.kind === 'create'
-                  ? 'Створити'
+                  ? 'Далі'
                   : dialog.kind === 'rename'
                     ? 'Зберегти'
                     : 'Видалити'

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useId } from 'vue';
+import { onBeforeUnmount, useId, useTemplateRef } from 'vue';
 
 const props = defineProps<{
   open: boolean;
@@ -10,6 +10,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ dismiss: []; closed: [] }>();
 const titleId = useId();
+const heading = useTemplateRef<HTMLElement>('heading');
+defineExpose({
+  focusTitle() {
+    if (!heading.value) return;
+    heading.value.tabIndex = -1;
+    heading.value.focus({ preventScroll: true });
+  },
+});
 let dialog: HTMLDialogElement | null = null;
 let previousFocus: HTMLElement | null = null;
 
@@ -61,13 +69,16 @@ function trapFocus(event: KeyboardEvent) {
       @cancel="cancel"
       @keydown.tab="trapFocus"
     >
-      <h2 :id="titleId">{{ title }}</h2>
+      <h2 :id="titleId" ref="heading">{{ title }}</h2>
       <slot />
     </dialog>
   </Transition>
 </template>
 
 <style>
+.modal-dialog > h2[tabindex='-1']:focus {
+  outline: none;
+}
 .modal-enter-active,
 .modal-leave-active {
   transition:
