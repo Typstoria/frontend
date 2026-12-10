@@ -307,3 +307,54 @@ test('animates dialog entry and exit, restores focus, and respects reduced motio
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(editName).toBeFocused();
 });
+
+test('switches themes across pages, reloads and tabs from the header', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/auth/login');
+
+  const trigger = page.getByRole('button', { name: 'Тема інтерфейсу', exact: true });
+  const choices = page.getByRole('group', { name: 'Тема інтерфейсу' });
+  const root = page.locator('html');
+  const body = page.locator('body');
+  await expect(body).toHaveCSS('background-color', 'rgb(16, 25, 35)');
+  await trigger.press('Enter');
+  await expect(choices.getByRole('button', { name: 'Системна', pressed: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(choices).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  const otherTab = await page.context().newPage();
+  await otherTab.emulateMedia({ colorScheme: 'light' });
+  await otherTab.goto('/404');
+  const otherBody = otherTab.locator('body');
+
+  await trigger.click();
+  await choices.getByRole('button', { name: 'Світла', exact: true }).click();
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await expect(body).toHaveCSS('background-color', 'rgb(243, 248, 251)');
+  await expect(trigger).toBeFocused();
+  await signIn(page);
+  await expect(body).toHaveCSS('background-color', 'rgb(243, 248, 251)');
+
+  await trigger.click();
+  await choices.getByRole('button', { name: 'Темна', exact: true }).click();
+  await expect(otherBody).toHaveCSS('background-color', 'rgb(16, 25, 35)');
+  await page.getByRole('link', { name: 'Проєкти', exact: true }).click();
+  await page.getByRole('button', { name: 'Новий проєкт' }).click();
+  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(22, 34, 48)');
+  await page.getByRole('button', { name: 'Скасувати' }).click();
+  await page.reload();
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+
+  await trigger.click();
+  await expect(choices.getByRole('button', { name: 'Темна', pressed: true })).toBeFocused();
+  await choices.getByRole('button', { name: 'Системна', exact: true }).click();
+  await expect(otherBody).toHaveCSS('background-color', 'rgb(243, 248, 251)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(body).toHaveCSS('background-color', 'rgb(243, 248, 251)');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    'content',
+    'rgb(243, 248, 251)',
+  );
+  await otherTab.close();
+});

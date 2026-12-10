@@ -180,7 +180,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 
 .file-add-menu button:hover:not(:disabled),
 .file-add-menu button:focus-visible {
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
   outline: none;
 }
 

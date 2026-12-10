@@ -201,17 +201,17 @@ watch(
 
 .workspace-inline-name-submit {
   gap: 4px;
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
   color: var(--color-primary);
 }
 
 .workspace-inline-name-button:hover:not(:disabled) {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
   color: var(--color-text);
 }
 
 .workspace-inline-name-submit:hover:not(:disabled) {
-  background: #dcecf2;
+  background: var(--color-inline-action-surface);
   color: var(--color-primary);
 }
 
@@ -230,7 +230,7 @@ watch(
   min-width: 0;
   margin: 0;
   padding: 3px 5px;
-  color: #a33b32;
+  color: var(--color-menu-danger-text);
   font-size: 12px;
   line-height: 1.4;
 }

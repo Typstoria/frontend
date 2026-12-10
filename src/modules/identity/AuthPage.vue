@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import BrandLogo from '../../shared/ui/BrandLogo.vue';
+import ThemeSwitcher from '../../shared/ui/ThemeSwitcher.vue';
 import { identitySession } from './identity-session';
 import { describeAuthError } from './auth-errors';
 import { safeReturnTo, consumeChallenge, isMcpConsentPath } from './email-challenge';
@@ -176,6 +177,7 @@ onBeforeUnmount(() => {
   <div class="auth-screen">
     <header class="auth-header">
       <RouterLink to="/auth/login" aria-label="Typstoria — вхід"><BrandLogo /></RouterLink>
+      <ThemeSwitcher />
     </header>
     <div class="auth-stage">
       <section class="auth-content">

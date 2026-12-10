@@ -101,7 +101,7 @@ h2 {
   place-items: center;
   width: 34px;
   height: 34px;
-  background: var(--color-primary);
+  background: var(--color-primary-fill);
   color: white;
   border-radius: 8px;
   font-family: Georgia, serif;
@@ -155,8 +155,8 @@ h2 {
   text-align: center;
   padding: 7px 16px;
   font-size: 11px;
-  background: #e9edf7;
-  color: #3d4f7a;
+  background: var(--color-info-surface);
+  color: var(--color-info-text);
 }
 #main-content {
   flex: 1;
@@ -195,13 +195,14 @@ h2 {
   white-space: nowrap;
 }
 .button-primary {
-  background: var(--color-primary);
+  background: var(--color-primary-fill);
   color: white;
 }
 .button-primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 .button-secondary {
+  color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border);
 }
@@ -269,7 +270,7 @@ h2 {
 .pane-switch {
   display: flex;
   gap: 4px;
-  background: #e9ebef;
+  background: var(--color-pane-surround);
   padding: 4px;
   border-radius: 6px;
 }
@@ -283,12 +284,12 @@ h2 {
   min-height: 32px;
 }
 .pane-switch button[aria-pressed='true'] {
-  background: white;
+  background: var(--color-surface);
   color: var(--color-text);
 }
 .status-badge {
-  background: #e9edf7;
-  color: #3d4f7a;
+  background: var(--color-info-surface);
+  color: var(--color-info-text);
   padding: 4px 10px;
   border-radius: 4px;
   font-size: 11px;
@@ -322,7 +323,7 @@ h2 {
   border-radius: 4px;
 }
 .active-file {
-  background: #eef0f8;
+  background: var(--color-file-selected);
   color: var(--color-primary);
 }
 .tree-hint {
@@ -335,12 +336,12 @@ h2 {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: 12px/1.9 var(--font-code);
-  color: #33466d;
+  color: var(--color-source-text);
   tab-size: 2;
 }
 .paper-surround {
   padding: 22px;
-  background: #e9ebef;
+  background: var(--color-pane-surround);
   min-height: 450px;
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
 }
@@ -396,7 +397,7 @@ h2 {
   border-bottom: 1px solid var(--color-border);
 }
 .diff-addition {
-  background: #f0f7f1;
+  background: var(--color-diff-preview-surface);
 }
 .review-summary,
 .auth-placeholder {
@@ -414,7 +415,7 @@ h2 {
   top: -100px;
   left: 16px;
   z-index: 10;
-  background: white;
+  background: var(--color-surface);
   padding: 12px;
 }
 .skip-link:focus {
@@ -496,5 +497,15 @@ h2 {
   }
   .paper {
     padding: 30px 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header,
+  .app-header .main-nav {
+    gap: 8px;
+  }
+  .app-header .account-actions {
+    gap: 0;
   }
 }

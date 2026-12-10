@@ -750,14 +750,14 @@ onBeforeUnmount(() => {
   top: -12px;
   z-index: 3;
   padding-block: 6px 2px;
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 .comment-card {
   border-inline-start: 3px solid #d5a540;
 }
 .comment-selected {
   border-color: var(--color-primary);
-  background: #f3faff;
+  background: var(--color-comment-surface);
 }
 .comment-card-header {
   position: relative;

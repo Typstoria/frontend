@@ -5,6 +5,7 @@ import { identitySession } from '../modules/identity/identity-session';
 import { disableGoogleAutoSelect } from '../modules/identity/google-identity';
 import { SHARED_TEMPLATE_PATH } from '../modules/templates/share-navigation';
 import BrandLogo from '../shared/ui/BrandLogo.vue';
+import ThemeSwitcher from '../shared/ui/ThemeSwitcher.vue';
 import LoadError from '../shared/ui/LoadError.vue';
 import { safeReturnTo } from '../modules/identity/email-challenge';
 import {
@@ -93,60 +94,63 @@ async function logout() {
           <RouterLink to="/preview/review">ШІ-пропозиції</RouterLink>
         </template>
       </nav>
-      <div v-if="user" class="account-actions">
+      <div class="account-actions">
+        <ThemeSwitcher />
+        <template v-if="user">
+          <RouterLink
+            class="header-icon-button"
+            to="/settings/account"
+            aria-label="Обліковий запис"
+            title="Обліковий запис"
+          >
+            <svg
+              class="header-action-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="9" r="3" />
+              <path d="M5.6 18.3a6.5 6.5 0 0 1 12.8 0" />
+            </svg>
+          </RouterLink>
+          <button
+            class="header-icon-button"
+            aria-label="Вийти"
+            title="Вийти"
+            :disabled="signingOut"
+            :aria-busy="signingOut"
+            @click="logout"
+          >
+            <svg
+              class="header-action-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 7l5 5-5 5M9 12h10" />
+            </svg>
+          </button>
+        </template>
         <RouterLink
-          class="header-icon-button"
-          to="/settings/account"
-          aria-label="Обліковий запис"
-          title="Обліковий запис"
+          v-else
+          class="button button-secondary"
+          :to="{
+            path: '/auth/login',
+            query: route.path === SHARED_TEMPLATE_PATH ? { returnTo: SHARED_TEMPLATE_PATH } : {},
+          }"
         >
-          <svg
-            class="header-action-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <circle cx="12" cy="9" r="3" />
-            <path d="M5.6 18.3a6.5 6.5 0 0 1 12.8 0" />
-          </svg>
+          Увійти
         </RouterLink>
-        <button
-          class="header-icon-button"
-          aria-label="Вийти"
-          title="Вийти"
-          :disabled="signingOut"
-          :aria-busy="signingOut"
-          @click="logout"
-        >
-          <svg
-            class="header-action-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 7l5 5-5 5M9 12h10" />
-          </svg>
-        </button>
       </div>
-      <RouterLink
-        v-else
-        class="button button-secondary"
-        :to="{
-          path: '/auth/login',
-          query: route.path === SHARED_TEMPLATE_PATH ? { returnTo: SHARED_TEMPLATE_PATH } : {},
-        }"
-      >
-        Увійти
-      </RouterLink>
     </header>
     <div v-if="route.path.startsWith('/preview/')" class="prototype-notice">
       Демонстраційний макет · дані документа не зберігаються

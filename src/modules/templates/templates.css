@@ -313,7 +313,7 @@ button.template-file-row:focus-visible {
 }
 .template-delete,
 .template-share-list .danger-text {
-  color: #923c3d;
+  color: var(--color-danger);
 }
 .template-delete-name {
   font-weight: 600;

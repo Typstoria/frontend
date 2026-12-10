@@ -724,7 +724,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 }
 
 .workspace-file-list-drop-root {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 
 .workspace-file-row {
@@ -735,7 +735,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 }
 
 .workspace-file-row-drop-target {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 
 .workspace-file-tree-button {
@@ -765,7 +765,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 
 .workspace-folder-disclosure:hover,
 .workspace-file-actions-trigger:hover:not(:disabled) {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 
 .workspace-file-actions-trigger {
@@ -806,7 +806,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 
 .workspace-file-action-menu button:hover:not(:disabled),
 .workspace-file-action-menu button:focus-visible {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 
 .workspace-file-action-menu button:disabled {

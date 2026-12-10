@@ -7,7 +7,7 @@
   font-size: 24px;
 }
 .projects-notice {
-  color: #286445;
+  color: var(--color-success);
   font-size: 14px;
   margin-bottom: 18px;
 }
@@ -112,7 +112,7 @@
   background: var(--color-background);
 }
 .project-action-list .danger-text {
-  color: #a03036;
+  color: var(--color-danger-action);
 }
 .projects-pagination {
   display: flex;
@@ -131,11 +131,11 @@
   border-radius: 12px;
   color: var(--color-text);
   background: var(--color-surface);
-  box-shadow: 0 16px 64px #102b4926;
+  box-shadow: var(--shadow-modal);
   overflow-y: auto;
 }
 .modal-dialog::backdrop {
-  background: #102b4966;
+  background: var(--color-modal-backdrop);
 }
 .modal-dialog h2 {
   font-size: 21px;
@@ -160,7 +160,7 @@
   background: #84262c;
 }
 .field-error {
-  color: #923c3d;
+  color: var(--color-danger);
   margin: 8px 0 0;
   font-size: 13px;
 }

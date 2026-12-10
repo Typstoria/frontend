@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { RouterLink, onBeforeRouteUpdate } from 'vue-router';
 import BrandLogo from '../../shared/ui/BrandLogo.vue';
+import ThemeSwitcher from '../../shared/ui/ThemeSwitcher.vue';
 import { identitySession } from './identity-session';
 import { consumeChallenge, takeEmailChallenge } from './email-challenge';
 import { describeAuthError } from './auth-errors';
@@ -66,6 +67,7 @@ onBeforeUnmount(() => {
   <div class="auth-screen">
     <header class="auth-header">
       <RouterLink to="/projects" aria-label="Typstoria — проєкти"><BrandLogo /></RouterLink>
+      <ThemeSwitcher />
     </header>
     <div class="auth-stage">
       <h1>Видалення акаунта</h1>

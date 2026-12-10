@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
 
 .workspace-main-menu-trigger:hover,
 .workspace-main-menu-trigger[aria-expanded='true'] {
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
 }
 
 .workspace-main-menu-trigger:focus-visible,
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
 
 .workspace-main-menu-item:hover:not([aria-disabled='true']),
 .workspace-main-menu-item:focus-visible {
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
 }
 
 .workspace-main-menu-item[aria-disabled='true'] {
@@ -374,12 +374,12 @@ onBeforeUnmount(() => {
 }
 
 .workspace-main-menu-item-danger {
-  color: #a33b32;
+  color: var(--color-menu-danger-text);
 }
 
 .workspace-main-menu-item-danger:hover:not([aria-disabled='true']),
 .workspace-main-menu-item-danger:focus-visible {
-  background: #fff0ee;
+  background: var(--color-menu-danger-surface);
 }
 
 .workspace-main-menu-separator {

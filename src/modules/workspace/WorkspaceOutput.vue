@@ -290,7 +290,12 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   content: '';
-  background: linear-gradient(100deg, transparent 20%, #edf3f8 50%, transparent 80%);
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    var(--color-output-shimmer) 50%,
+    transparent 80%
+  );
   transform: translateX(-100%);
   animation: output-paper-shimmer 1.5s linear infinite;
 }

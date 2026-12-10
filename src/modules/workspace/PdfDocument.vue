@@ -619,7 +619,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: #edf0f2;
+  background: var(--color-preview-surround);
 }
 .pdf-page-frame {
   position: relative;
@@ -740,7 +740,7 @@ onBeforeUnmount(() => {
 }
 .pdf-fit[aria-pressed='true'] {
   color: var(--color-primary);
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
 }
 @media (max-width: 720px) {
   .pdf-fit {

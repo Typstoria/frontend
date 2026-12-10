@@ -334,7 +334,7 @@ onBeforeUnmount(() => {
   overflow-y: hidden;
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 
 .workspace-tab {
@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
   display: grid;
   flex: 0 0 16px;
   place-items: center;
-  color: #59758f;
+  color: var(--color-tab-icon);
 }
 
 .workspace-tab-file-icon svg {
@@ -446,7 +446,7 @@ onBeforeUnmount(() => {
 
 .workspace-tab-close:hover,
 .workspace-tab-close:focus-visible {
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
   color: var(--color-primary);
   opacity: 1;
 }

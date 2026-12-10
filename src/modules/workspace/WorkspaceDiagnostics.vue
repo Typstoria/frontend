@@ -192,7 +192,7 @@ function openSource(item: Diagnostic) {
 }
 
 .diagnostics-toggle:hover {
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 
 .diagnostics-toggle:focus-visible,
@@ -242,12 +242,12 @@ function openSource(item: Diagnostic) {
 
 .diagnostic-severity {
   margin-right: 8px;
-  color: #8b520c;
+  color: var(--color-diagnostics-warning);
   font-size: 12px;
 }
 
 .error .diagnostic-severity {
-  color: #9d302e;
+  color: var(--color-diagnostics-error);
 }
 
 .diagnostic-link,
@@ -261,7 +261,7 @@ function openSource(item: Diagnostic) {
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: #006884;
+  color: var(--color-accent-text);
   text-align: left;
   text-decoration: underline;
   overflow-wrap: anywhere;

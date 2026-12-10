@@ -723,7 +723,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   overflow: auto;
   border-right: 1px solid var(--color-border);
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 .history-list-heading {
   position: sticky;
@@ -734,7 +734,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   min-height: 44px;
   padding: 0 12px;
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
   border-bottom: 1px solid var(--color-border);
 }
 .history-list-heading h2,
@@ -764,10 +764,10 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .history-revision:hover {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 .history-revision-selected {
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
   border-left-color: var(--color-primary);
 }
 .history-revision-top {
@@ -868,7 +868,7 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--color-surface);
 }
 .history-change-heading {
   display: flex;
@@ -877,7 +877,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 9px 12px;
   border-bottom: 1px solid var(--color-border);
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 .history-diff-group > summary {
   list-style: none;
@@ -923,7 +923,7 @@ onBeforeUnmount(() => {
   overflow: auto;
   margin: 0;
   padding: 8px 12px;
-  background: #fff;
+  background: var(--color-surface);
   font: 12px/1.55 var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -935,18 +935,18 @@ onBeforeUnmount(() => {
 }
 .history-line-added {
   display: block;
-  background: #eaf6ed;
-  color: #176b35;
+  background: var(--color-diff-added-surface);
+  color: var(--color-diff-added-text);
 }
 .history-line-removed {
   display: block;
-  background: #fff0ee;
-  color: #a32e28;
+  background: var(--color-menu-danger-surface);
+  color: var(--color-diff-removed-text);
 }
 .history-line-hunk {
   display: block;
-  color: #526579;
-  background: #f2f5f8;
+  color: var(--color-diff-hunk-text);
+  background: var(--color-diff-hunk-surface);
 }
 .history-expand-patch {
   margin: 0 10px 8px;
@@ -977,8 +977,8 @@ onBeforeUnmount(() => {
 .history-inline-note {
   padding: 10px 12px;
   margin: 8px;
-  background: #fff8f3;
-  border: 1px solid #edd7c6;
+  background: var(--color-warning-surface);
+  border: 1px solid var(--color-warning-border);
   border-radius: 4px;
   font-size: 12px;
 }
@@ -1000,7 +1000,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: auto;
   border-right: 1px solid var(--color-border);
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
 }
 .history-snapshot-files > h3 {
   position: sticky;
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 12px;
   border-bottom: 1px solid var(--color-border);
-  background: #f8fafc;
+  background: var(--color-surface-subtle);
   font-size: 12px;
 }
 .history-snapshot-list {
@@ -1040,11 +1040,11 @@ onBeforeUnmount(() => {
   font-size: 10px;
 }
 .history-snapshot-file:hover {
-  background: #edf2f6;
+  background: var(--color-surface-hover);
 }
 .history-snapshot-file-selected {
   border-left-color: var(--color-primary);
-  background: #e8f2f6;
+  background: var(--color-surface-selected);
 }
 .history-snapshot-content {
   min-width: 0;
@@ -1081,7 +1081,7 @@ onBeforeUnmount(() => {
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 3px;
-  background: #fff;
+  background: var(--color-surface);
   font: 12px/1.55 var(--font-code);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

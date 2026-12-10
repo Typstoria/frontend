@@ -48,9 +48,9 @@
 
 .auth-card {
   padding: 30px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--color-auth-card-border);
   border-radius: 14px;
-  background: #ffffffed;
+  background: var(--color-auth-card-surface);
   box-shadow: 0 8px 45px #28577507;
 }
 .auth-fieldset {
@@ -77,23 +77,23 @@
   border: 1px solid var(--color-border);
   border-radius: 7px;
   color: var(--color-text);
-  background: #fbfdff;
+  background: var(--color-input-surface);
   font-size: 14px;
   transition: border-color 0.15s;
 }
 .form-field input::placeholder {
-  color: #7c91a8;
+  color: var(--color-placeholder);
 }
 .form-field input:hover {
-  border-color: #9cbccf;
+  border-color: var(--color-input-hover-border);
 }
 .form-field input:focus {
   border-color: var(--color-primary);
-  outline: 2px solid #007fa625;
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
   outline-offset: 1px;
 }
 .form-field input[aria-invalid='true'] {
-  border-color: #ad3d42;
+  border-color: var(--color-input-error-border);
 }
 .field-hint {
   margin: 8px 0 0;
@@ -149,7 +149,11 @@
   width: 100%;
   min-height: 46px;
   font-size: 14px;
-  background: linear-gradient(100deg, #007fa6, #007698);
+  background: linear-gradient(
+    100deg,
+    var(--color-primary-fill),
+    var(--color-auth-submit-gradient-end)
+  );
 }
 .form-divider {
   display: flex;
@@ -180,7 +184,7 @@
 }
 .google-unavailable {
   text-align: center;
-  background: #f4f8fb;
+  background: var(--color-google-status-surface);
   padding: 12px;
   border-radius: 6px;
   font-size: 12px;
@@ -203,11 +207,11 @@
 }
 .auth-callout {
   padding: 12px 14px;
-  background: #edf6fb;
-  border: 1px solid #d7e9f4;
+  background: var(--color-callout-surface);
+  border: 1px solid var(--color-callout-border);
   border-radius: 7px;
   font-size: 12px;
-  color: #315570;
+  color: var(--color-callout-text);
   margin-bottom: 20px;
 }
 .form-message {
@@ -227,14 +231,14 @@
   margin-top: 8px;
 }
 .form-error {
-  background: #fff3f2;
-  color: #923c3d;
-  border-color: #f2d2cf;
+  background: var(--color-error-surface);
+  color: var(--color-danger);
+  border-color: var(--color-error-border);
 }
 .form-success {
-  background: #eef8f3;
-  color: #286445;
-  border-color: #d2e9dd;
+  background: var(--color-success-surface);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
 }
 .auth-complete {
   text-align: center;
@@ -277,7 +281,7 @@
   flex-shrink: 0;
 }
 .account-setting .danger-text {
-  color: #a03036;
+  color: var(--color-danger-action);
 }
 .account-dialog-description {
   font-size: 13px;
@@ -293,7 +297,7 @@
 .account-delete-confirm input {
   margin: 4px 0 0;
   flex-shrink: 0;
-  accent-color: #a03036;
+  accent-color: var(--color-danger-action);
 }
 .account-delete-return {
   display: block;
@@ -326,7 +330,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #286445;
+  color: var(--color-success);
   font-size: 12px;
 }
 .account-verified svg {

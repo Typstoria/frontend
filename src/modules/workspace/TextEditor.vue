@@ -627,15 +627,26 @@ onBeforeUnmount(() => {
 
 .text-editor .cm-content {
   padding: 1rem 0;
+  caret-color: var(--color-text);
+}
+.text-editor .cm-activeLine {
+  background-color: var(--color-active-editor-line);
+}
+.text-editor .cm-activeLineGutter {
+  background-color: var(--color-active-editor-gutter);
+}
+.text-editor .cm-content ::selection {
+  background: var(--color-editor-selection);
+  color: var(--color-text);
 }
 .cm-annotation-mark {
-  background: #fff2cc;
-  box-shadow: inset 0 -1px #b18428;
+  background: var(--color-annotation-surface);
+  box-shadow: inset 0 -1px var(--color-annotation-line);
   cursor: pointer;
 }
 .cm-annotation-current {
-  background: #ffe49d;
-  box-shadow: inset 0 -2px #977222;
+  background: var(--color-active-annotation-surface);
+  box-shadow: inset 0 -2px var(--color-active-annotation-line);
 }
 
 .text-editor .cm-tooltip.workspace-completions {
@@ -644,7 +655,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-control);
   color: var(--color-text);
   background: var(--color-surface);
-  box-shadow: var(--shadow-dropdown, 0 8px 20px #102b411c);
+  box-shadow: var(--shadow-dropdown, var(--shadow-popover));
   overflow: hidden;
 }
 

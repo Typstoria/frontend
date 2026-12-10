@@ -478,12 +478,12 @@ function formatBytes(size: number): string {
   max-height: min(55vh, 640px);
 }
 .review-line-added {
-  color: #176b3a;
-  background: #eef8f0;
+  color: var(--color-review-added-text);
+  background: var(--color-review-added-surface);
 }
 .review-line-deleted {
-  color: #9f3030;
-  background: #fff1f0;
+  color: var(--color-review-removed-text);
+  background: var(--color-review-removed-surface);
 }
 .review-omitted,
 .review-empty,
